@@ -109,6 +109,19 @@ button,input{font:inherit;color:inherit}
 .b-15{color:#a7dc93!important;border-color:#3c5732!important;background:#16210f!important}
 .b-15p{color:#8fe3d6!important;border-color:#2b625a!important;background:#0f2220!important}
 .b-unk{color:#9a9b8c!important;border-style:dashed!important}
+.req{margin-top:6px}
+.req .rb{position:relative;height:8px;border-radius:5px;background:#0b0d09;border:1px solid #2c2f24;overflow:visible}
+.req .rf{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+.req .pace{position:absolute;top:-3px;width:2px;height:12px;background:#d9d6c6;opacity:.7}
+.req .rt{display:flex;justify-content:space-between;font:600 12px "Barlow Condensed";color:var(--muted);margin-top:3px;gap:6px}
+.req.met .rf{background:linear-gradient(90deg,#3f8f3a,#7fd06a)}.req.met .st{color:#a7dc93}
+.req.pace .rf{background:linear-gradient(90deg,#b98422,#f2c662)}.req.pace .st{color:#f3c873}
+.req.behind .rf{background:linear-gradient(90deg,#9e3a22,#e0603f)}.req.behind .st{color:#ffb7a3}
+.req.unk .rt{font-weight:500}
+.rfilt button.b-met{color:#a7dc93;border-color:#3c5732;background:#16210f}
+.rfilt button.b-pace{color:#f3c873;border-color:#6d5420;background:#251d0c}
+.rfilt button.b-behind{color:#ffb7a3;border-color:#7a3320;background:#2a130c}
+.rfilt button.b-nolv{color:#9a9b8c;border:1px dashed #4b4c3e;background:transparent}
 .legend{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px;align-items:center}
 .legend .lt{font:600 12px "Barlow Condensed";color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
 .legend button{font:700 12px "Barlow Condensed";padding:4px 8px;border-radius:7px;border:1px solid;cursor:pointer}
@@ -122,6 +135,7 @@ button,input{font:inherit;color:inherit}
   <input class="search" id="q" type="search" placeholder="Search players…" aria-label="Search players">
   <div class="copybox" id="copyBox"><button class="btn ghost" type="button" id="copyBtn">Copy results for Discord</button></div>
   <textarea class="copyout" id="copyOut" readonly aria-label="Results text"></textarea>
+  <div class="legend rfilt" id="reqLegend"></div>
   <div class="legend" id="legend"></div>
   <div id="board"></div>
 </section>
@@ -218,6 +232,7 @@ button,input{font:inherit;color:inherit}
   <div class="bsec">Takedown bonus per tournament</div>
   <table class="btable" id="btable"></table>
   <div class="small">League comes from each player's level. Players count here once their level is recorded on the Levels tab.</div>
+  <div class="small"><b>4-round target:</b> by the end of the championship each member should have as many points as 15 takedowns in every round: 4 × their league's 15-takedown value (Beginner 2,800 · Trainer 4,200 · Veteran 5,600 · Specialist 7,000 · Expert 8,400). The bar on the Board shows progress; the white tick marks where they should be after the rounds played so far.</div>
   <div class="small"><b>Takedown colors</b> on the Board, Scores and Rounds tabs compare a player's round points with these values for their league: <span class="chip b-lt5">&lt;5</span> under the 5-takedown value · <span class="chip b-5">5</span> · <span class="chip b-10">10</span> · <span class="chip b-15">15</span> reached that value · <span class="chip b-15p">15+</span> beyond the 15 value by more than one 5-takedown step (e.g. over 2,250 for Specialist) · <span class="chip b-unk">?</span> level not recorded.</div>
   <div class="proj">
     <h3>Bonus calculator</h3>
@@ -272,7 +287,20 @@ const BANDS=[{k:'lt5',t:'<5'},{k:'5',t:'5'},{k:'10',t:'10'},{k:'15',t:'15'},{k:'
 function band(p,r){const v=rv(p,r);if(v==='NQ')return{k:'nq',t:'NQ'};if(typeof v!=='number')return null;const g=league(p);if(!g)return{k:'unk',t:'?'};
   const[b5,b10,b15]=g.b;return v<b5?BANDS[0]:v<b10?BANDS[1]:v<b15?BANDS[2]:v<b15+(b15-b10)?BANDS[3]:BANDS[4]}
 function bandTag(b){return el('span','chip b-'+b.k,b.t==='NQ'||b.t==='?'?b.t:b.t+' TD')}
-let bandFilter=null;
+let bandFilter=null,reqFilter=null;
+/* 4-round requirement: by the end, as many points as 15 takedowns in every round (4 × the league's 15-takedown value). */
+function roundsPlayed(){const all=list();return R.filter(r=>rState(r)==='done'||all.some(p=>rv(p,r)!=null)).length}
+function req(p){const g=league(p);if(!g)return null;const need=4*g.b[2],per=g.b[2],t=total(p),n=roundsPlayed(),pace=n*per;
+  return{need,per,t,pace,n,pct:t/need,st:t>=need?'met':t>=pace?'pace':'behind'}}
+const REQS=[{k:'met',t:'Met'},{k:'pace',t:'On pace'},{k:'behind',t:'Behind'},{k:'nolv',t:'No level'}];
+function reqBar(p){const q=req(p);const w=el('div','req '+(q?q.st:'unk'));
+  if(!q){w.appendChild(el('div','rt',''));w.lastChild.appendChild(el('span',null,'Record level to see 4-round target'));return w}
+  const b=el('div','rb');const f=el('div','rf');f.style.width=Math.min(100,q.pct*100)+'%';b.appendChild(f);
+  if(q.n>0&&q.n<4){const m=el('div','pace');m.style.left=(q.n/4*100)+'%';m.title='Where they should be after '+q.n+' round'+(q.n>1?'s':'');b.appendChild(m)}
+  w.appendChild(b);const t=el('div','rt');
+  t.appendChild(el('span',null,fmt(q.t)+' / '+fmt(q.need)+' · '+Math.round(q.pct*100)+'%'));
+  t.appendChild(el('span','st',q.st==='met'?'✓ Target met':q.st==='pace'?'On pace ('+q.n+'/4 rounds)':'Behind · needs '+fmt(q.pace-q.t)+' to catch up'));
+  w.appendChild(t);w.title='4-round target = 4 × '+fmt(q.per)+' (15 takedowns, '+league(p).name+' league)';return w}
 function lgChip(g){const c=el('span','lg L'+g.n,g.name+' league');c.title='League '+g.roman+' · level '+g.lvl;return c}
 function note(msg){const n=$('note');n.textContent=msg||'';n.style.display=msg?'block':'none'}
 
@@ -345,6 +373,9 @@ function renderBoard(){
   const q=$('q').value.trim().toLowerCase();
   const fr=currentRound()||1;
   const lg=$('legend');lg.textContent='';lg.appendChild(el('span','lt','R'+fr+' takedowns:'));
+  const rl=$('reqLegend');rl.textContent='';rl.appendChild(el('span','lt','4-round target:'));
+  REQS.forEach(b=>{const n=list().filter(p=>{const q=req(p);return b.k==='nolv'?!q:q&&q.st===b.k}).length;if(b.k==='nolv'&&!n)return;
+    const bt=el('button','b-'+b.k+(reqFilter&&reqFilter!==b.k?' off':''),b.t+' ('+n+')');bt.type='button';bt.onclick=()=>{reqFilter=reqFilter===b.k?null:b.k;renderBoard()};rl.appendChild(bt)});
   BANDS.forEach(b=>{const n=list().filter(p=>{const x=band(p,fr);return x&&x.k===b.k}).length;const bt=el('button','b-'+b.k+(bandFilter&&bandFilter!==b.k?' off':''),b.t+' ('+n+')');bt.type='button';bt.title='Show only players at '+b.t+' takedowns in round '+fr;bt.onclick=()=>{bandFilter=bandFilter===b.k?null:b.k;renderBoard()};lg.appendChild(bt)});
   const all=list().sort((a,b)=>total(b)-total(a)||String(a.name).localeCompare(String(b.name)));
   if(!all.length){box.appendChild(el('div','empty',db?'No players yet.':'Loading players…'));return}
@@ -354,6 +385,7 @@ function renderBoard(){
     if(t!==prev){rank=i;prev=t}
     if(q&&!String(p.name).toLowerCase().includes(q))continue;
     if(bandFilter){const x=band(p,fr);if(!x||x.k!==bandFilter)continue}
+    if(reqFilter){const qq=req(p);if(reqFilter==='nolv'?qq:!qq||qq.st!==reqFilter)continue}
     const row=el('div','row'+(t>0&&rank===1?' top1':''));
     row.appendChild(el('div','rk'+(t>0&&rank<=3?' m'+rank:''),t>0?String(rank):'–'));
     const mid=el('div');const nm=el('div','nm',String(p.name));
@@ -361,7 +393,7 @@ function renderBoard(){
     mid.appendChild(nm);
     const ch=el('div','chips');
     R.forEach(r=>{const v=rv(p,r);if(v==null)return;const b=band(p,r);const c=el('span','chip'+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
-    mid.appendChild(ch);row.appendChild(mid);
+    mid.appendChild(ch);mid.appendChild(reqBar(p));row.appendChild(mid);
     row.appendChild(el('div','tot',t>0?fmt(t):'0'));
     box.appendChild(row);
   }
@@ -473,8 +505,9 @@ function resultsText(){
   let rank=0,prev=null;
   all.forEach((p,i)=>{const t=total(p);if(t!==prev){rank=i+1;prev=t}
     const rs=played.map(r=>{const v=rv(p,r),b=band(p,r);return 'R'+r+' '+(v==='NQ'?'NQ':v==null?'–':fmt(v)+(b&&b.k!=='unk'?' ('+b.t+')':''))}).join(' | ');
-    L.push((t>0?rank+'.':'–')+' '+p.name+(typeof p.level==='number'?' (Lv '+p.level+')':'')+' – '+fmt(t)+(rs?'  ['+rs+']':''))});
-  L.push('','(n) = takedown band from round points');
+    const q=req(p);const tg=q?' · target '+Math.round(q.pct*100)+'% '+(q.st==='met'?'✅':q.st==='pace'?'🟡':'🔴'):'';
+    L.push((t>0?rank+'.':'–')+' '+p.name+(typeof p.level==='number'?' (Lv '+p.level+')':'')+' – '+fmt(t)+tg+(rs?'  ['+rs+']':''))});
+  L.push('','Target = 15 takedowns of points × 4 rounds for your league. ✅ met · 🟡 on pace · 🔴 behind','(n) = takedown band from round points');
   return L.join('\n');
 }
 $('copyBtn').addEventListener('click',()=>{const t=resultsText();const o=$('copyOut');o.value=t;
