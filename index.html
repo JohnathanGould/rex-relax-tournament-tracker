@@ -256,9 +256,13 @@ button,input{font:inherit;color:inherit}
 <section class="panel" id="p-bonus" role="tabpanel">
   <div class="bsec">Takedown bonus per tournament</div>
   <table class="btable" id="btable"></table>
+  <div class="small">Each cell is the <b>minimum score</b> a player has once they reach that many takedowns in a round: the takedown rewards so far plus the fewest battle points it takes, × league multiplier. Small print = the reward earned at that step.</div>
+  <div class="bsec">Battle points per battle</div>
+  <table class="btable" id="battleT"></table>
+  <div class="small">Base points × league multiplier. Wins and 3-takedown battles aren't on the chart, so they're not shown.</div>
   <div class="small">League comes from each player's level. Players count here once their level is recorded on the Levels tab.</div>
-  <div class="small"><b>4-round target:</b> rewards stack: 10 takedowns earns the 5 and 10 rewards, 15 earns all three. By the end of the championship each member should have the points of all three rewards in every round: 4 × (5 + 10 + 15 rewards) — Beginner 6,000 · Trainer 9,000 · Veteran 12,000 · Specialist 15,000 · Expert 18,000. The bar on the Board shows progress; the white tick marks where they should be after the rounds played so far.</div>
-  <div class="small"><b>Takedown colors</b> on the Board, Scores and Rounds tabs compare a player's round points with the rewards added up for their league (Specialist: 5 TD = 750, 10 TD = 2,000, 15 TD = 3,750): <span class="chip b-lt5">&lt;5</span> under the 5 total · <span class="chip b-5">5</span> · <span class="chip b-10">10</span> · <span class="chip b-15">15</span> reached that total · <span class="chip b-15p">15+</span> beyond the 15 total by at least another 5-takedown reward (Specialist: 4,500+) · <span class="chip b-unk">?</span> level not recorded.</div>
+  <div class="small"><b>4-round target:</b> by the end of the championship each member should have the 15-takedown minimum score for every round: 4 × their league's 15 TD minimum — Beginner 6,280 · Trainer 9,420 · Veteran 12,560 · Specialist 15,700 · Expert 18,840. The bar on the Board shows progress; the white tick marks where they should be after the rounds played so far.</div>
+  <div class="small"><b>Takedown colors</b> on the Board, Scores and Rounds tabs compare a player's round points with the minimum scores for their league (Specialist: 5 TD = 810, 10 TD = 2,120, 15 TD = 3,925): <span class="chip b-lt5">&lt;5</span> under the 5 TD minimum · <span class="chip b-5">5</span> · <span class="chip b-10">10</span> · <span class="chip b-15">15</span> reached that minimum · <span class="chip b-15p">15+</span> beyond the 15 TD minimum by at least another 5-takedown reward (Specialist: 4,675+) · <span class="chip b-unk">?</span> level not recorded.</div>
   <div class="proj">
     <h3>Bonus calculator</h3>
     <div class="small" style="margin-top:2px">If every player with a recorded level reaches…</div>
@@ -299,14 +303,20 @@ const prevSum=(p,r)=>R.filter(x=>x<r).reduce((a,x)=>a+pts(p,x),0);
 const list=()=>[...S.players.values()];
 /* takedown bonus by league (from player level) */
 const LEAGUES=[
- {n:1,roman:'I',name:'Beginner',lvl:'8–13',min:8,max:13,b:[300,500,700]},
- {n:2,roman:'II',name:'Trainer',lvl:'14–19',min:14,max:19,b:[450,750,1050]},
- {n:3,roman:'III',name:'Veteran',lvl:'20–25',min:20,max:25,b:[600,1000,1400]},
- {n:4,roman:'IV',name:'Specialist',lvl:'26–32',min:26,max:32,b:[750,1250,1750]},
- {n:5,roman:'V',name:'Expert',lvl:'33–35',min:33,max:99,b:[900,1500,2100]}];
+ {n:1,roman:'I',name:'Beginner',lvl:'8–13',min:8,max:13,b:[300,500,700],ms:[324,848,1570],x:1},
+ {n:2,roman:'II',name:'Trainer',lvl:'14–19',min:14,max:19,b:[450,750,1050],ms:[486,1272,2355],x:1.5},
+ {n:3,roman:'III',name:'Veteran',lvl:'20–25',min:20,max:25,b:[600,1000,1400],ms:[648,1696,3140],x:2},
+ {n:4,roman:'IV',name:'Specialist',lvl:'26–32',min:26,max:32,b:[750,1250,1750],ms:[810,2120,3925],x:2.5},
+ {n:5,roman:'V',name:'Expert',lvl:'33–35',min:33,max:99,b:[900,1500,2100],ms:[972,2544,4710],x:3}];
 const TD=[5,10,15];
-/* rewards stack: reaching 10 takedowns earns the 5 AND 10 rewards; 15 earns all three */
-const cum=(g,i)=>g.b.slice(0,i+1).reduce((a,v)=>a+v,0);
+/* Minimum score at 5/10/15 takedowns (Smurf & Eyrie chart): the stacked takedown rewards (5, 5+10, 5+10+15)
+   plus the fewest battle points needed to get there, × the league multiplier. Used for targets and colors. */
+const cum=(g,i)=>g.ms[i];
+const bsum=(g,i)=>g.b.slice(0,i+1).reduce((a,v)=>a+v,0);
+const BATTLE=[{t:'3-3 draw',p:14},{t:'2 takedowns',p:10},{t:'1 takedown',p:6}];
+/* catch-up: what a member must average in each remaining round, as a takedown level */
+function catchUp(g,remaining,left){if(remaining<=0||left<=0)return null;const per=Math.ceil(remaining/left);
+  const i=g.ms.findIndex(v=>v>=per);return{per,lvl:i<0?'more than 15 TD':i===0?'about 5 TD':i===1?'about 10 TD':'about 15 TD'}}
 function league(p){const l=p&&typeof p.level==='number'?p.level:null;if(l==null||l<8)return null;return LEAGUES.find(g=>l>=g.min&&l<=g.max)||null}
 const BANDS=[{k:'lt5',t:'<5'},{k:'5',t:'5'},{k:'10',t:'10'},{k:'15',t:'15'},{k:'15p',t:'15+'}];
 /* takedown band: a round's points compared with what 5/10/15 takedowns are worth in the player's league.
@@ -327,7 +337,10 @@ function reqBar(p){const q=req(p);const w=el('div','req '+(q?q.st:'unk'));
   w.appendChild(b);const t=el('div','rt');
   t.appendChild(el('span',null,fmt(q.t)+' / '+fmt(q.need)+' · '+Math.round(q.pct*100)+'%'));
   t.appendChild(el('span','st',q.st==='met'?'✓ Target met':q.st==='pace'?'On pace ('+q.n+'/4 rounds)':'Behind · needs '+fmt(q.pace-q.t)+' to catch up'));
-  w.appendChild(t);w.title='4-round target = 4 × '+fmt(q.per)+' (all three takedown rewards each round, '+league(p).name+' league)';return w}
+  w.appendChild(t);
+  const cu=catchUp(league(p),q.need-q.t,4-q.n);
+  if(cu&&q.st!=='met'){const c2=el('div','rt');c2.appendChild(el('span',null,'Needs '+fmt(cu.per)+' per round × '+(4-q.n)+' left → '+cu.lvl+' each round'));w.appendChild(c2)}
+  w.title='4-round target = 4 × '+fmt(q.per)+' (15-takedown minimum score, '+league(p).name+' league)';return w}
 function lgChip(g){const c=el('span','lg L'+g.n,g.name+' league');c.title='League '+g.roman+' · level '+g.lvl;return c}
 function note(msg){const n=$('note');n.textContent=msg||'';n.style.display=msg?'block':'none'}
 
@@ -563,7 +576,7 @@ function resultsText(){
     const rs=played.map(r=>{const v=rv(p,r),b=band(p,r);return 'R'+r+' '+(v==='NQ'?'NQ':v==null?'–':fmt(v)+(b&&b.k!=='unk'?' ('+b.t+')':''))}).join(' | ');
     const q=req(p);const tg=q?' · target '+Math.round(q.pct*100)+'% '+(q.st==='met'?'✅':q.st==='pace'?'🟡':'🔴'):'';
     L.push((t>0?rank+'.':'–')+' '+p.name+(typeof p.level==='number'?' (Lv '+p.level+')':'')+' – '+fmt(t)+tg+(rs?'  ['+rs+']':''))});
-  L.push('','Target = all three takedown rewards (5+10+15) × 4 rounds for your league. ✅ met · 🟡 on pace · 🔴 behind','(n) = takedown band from round points');
+  L.push('','Target = 15-takedown minimum score × 4 rounds for your league. ✅ met · 🟡 on pace · 🔴 behind','(n) = takedown band from round points');
   return L.join('\n');
 }
 $('copyBtn').addEventListener('click',()=>{const t=resultsText();const o=$('copyOut');o.value=t;
@@ -576,8 +589,10 @@ function renderBonus(){
   const all=list();
   const by=LEAGUES.map(g=>all.filter(p=>league(p)===g));
   const t=$('btable');t.textContent='';
-  const hr=el('tr');['League','5 TD','10 TD','15 TD','Round','4 rounds'].forEach(h=>hr.appendChild(el('th',null,h)));t.appendChild(hr);
-  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Lv '+g.lvl+' · '+by[i].length));tr.appendChild(c);g.b.forEach(v=>tr.appendChild(el('td','n','+'+fmt(v))));tr.appendChild(el('td','n',fmt(cum(g,2))));const tt=el('td','n',fmt(4*cum(g,2)));tt.style.color='var(--gold2)';tr.appendChild(tt);t.appendChild(tr)});
+  const hr=el('tr');['League','5 TD','10 TD','15 TD','4 rounds'].forEach(h=>hr.appendChild(el('th',null,h)));t.appendChild(hr);
+  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Lv '+g.lvl+' · '+by[i].length));tr.appendChild(c);g.ms.forEach((v,j)=>{const td=el('td','n',fmt(v));td.appendChild(el('span','cnt','+'+fmt(g.b[j])+' reward'));tr.appendChild(td)});const tt=el('td','n',fmt(4*cum(g,2)));tt.style.color='var(--gold2)';tr.appendChild(tt);t.appendChild(tr)});
+  const bt=$('battleT');bt.textContent='';const bh=el('tr');['League','×'].concat(BATTLE.map(b=>b.t)).forEach(h=>bh.appendChild(el('th',null,h)));bt.appendChild(bh);
+  LEAGUES.forEach(g=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));tr.appendChild(c);tr.appendChild(el('td','n','×'+g.x));BATTLE.forEach(b=>tr.appendChild(el('td','n',fmt(b.p*g.x))));bt.appendChild(tr)});
   const seg=$('tdSeg');seg.textContent='';
   TD.forEach((n,i)=>{const b=el('button',i===tdPick?'on':'',n+' takedowns');b.type='button';b.onclick=()=>{tdPick=i;renderBonus()};seg.appendChild(b)});
   const counted=all.filter(p=>league(p));
