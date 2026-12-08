@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rex &amp; Relax – Championship Results</title>
+<meta name="claude:search" content="A read-only results page for an alliance championship in a dinosaur battle game: a leaderboard of members with levels, leagues and per-round points color-coded by takedown band, round summaries, reward-tier progress and a takedown-bonus table. Dark jungle-and-gold styling with a beach dinosaur banner, like a clan scoreboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: rugged black-and-gold game UI echoing the alliance poster; jungle green for success, ember red for NQ. */
+:root{--bg:#0d100c;--panel:#181c15;--panel2:#20251c;--line:#34382a;--gold:#e9b44c;--gold2:#f6d688;--text:#f2eee3;--muted:#a3a08f;--green:#6dbb58;--red:#e0603f;--blue:#5aa9d6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -200px,#26301d 0,transparent 60%),var(--bg);color:var(--text);font:400 15px/1.4 Barlow,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:600px;margin:0 auto;padding:0 12px 80px}
+h1,h2,h3,.disp{font-family:"Bebas Neue",Impact,sans-serif;letter-spacing:.04em;font-weight:400;margin:0}
+.cond{font-family:"Barlow Condensed",sans-serif}
+button,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{position:relative;margin:0 -12px;height:230px;overflow:hidden;background:#1d2a33}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:30% 40%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,16,12,0) 30%,rgba(13,16,12,.75) 72%,var(--bg) 100%)}
+.hero .ttl{position:absolute;left:16px;right:16px;bottom:10px;z-index:1}
+.hero h1{font-size:54px;line-height:.9;color:#f4efe1;text-shadow:0 3px 0 #000,0 0 18px rgba(0,0,0,.6)}
+.hero .tag{font-family:"Barlow Condensed";font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold);font-size:15px;text-shadow:0 2px 4px #000}
+</style>
+<header class="hero">
+  <img src="hero.jpg" alt="A T-rex in sunglasses reading on a beach lounger">
+  <div class="ttl"><h1>Rex &amp; Relax</h1><div class="tag">Alliance Championship Tracker · Relax. Battle. Grow. Together.</div></div>
+</header>
+
+<div class="wrap">
+
+<style>
+.champ{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin-top:6px;box-shadow:0 0 0 1px #000 inset,0 8px 24px rgba(0,0,0,.35)}
+.champ .top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.champ .lbl{font-family:"Barlow Condensed";font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-size:12px}
+.champ .big{font-family:"Bebas Neue";font-size:42px;line-height:1;color:var(--gold2)}
+.tierBadge{text-align:center;background:#2a1a10;border:1px solid #7a4a22;border-radius:10px;padding:6px 12px;min-width:78px}
+.tierBadge .disp{font-size:30px;line-height:1;color:#f0a35e}
+.bar{position:relative;height:12px;background:#0b0d09;border:1px solid var(--line);border-radius:7px;margin:16px 0 22px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#c98a26,var(--gold2));width:0;transition:width .6s}
+.bar .tick{position:absolute;top:-4px;width:2px;height:18px;background:#56583f}
+.bar .tick.hit{background:var(--gold)}
+.bar .tick span{position:absolute;top:20px;transform:translateX(-50%);font:600 10px "Barlow Condensed";color:var(--muted);white-space:nowrap}
+.champ .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);flex-wrap:wrap;gap:4px}
+.champ .meta b{color:var(--text);font-weight:600}
+.rstat{margin-top:10px;padding:8px 10px;border-radius:9px;background:#10130d;border:1px solid #2c2f24;font-size:13px;color:var(--muted);display:none}
+.rstat b{color:var(--text);font-weight:600}
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 3px rgba(109,187,88,.25);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(109,187,88,0)}}
+.snap .tabs{grid-template-columns:repeat(3,1fr)}
+.snap [data-tab=scores],.snap [data-tab=levels],.snap .settings,.snap .rfields,.snap #copyBox{display:none!important}
+.snapinfo{display:none;margin-top:10px;font-size:12px;color:var(--muted);text-align:center}
+.snap .snapinfo{display:block}
+.copybox{display:flex;gap:6px;margin:0 0 10px}
+.copybox .btn{flex:1;min-height:40px;font-size:14px}
+.copyout{width:100%;height:160px;margin:0 0 10px;border-radius:10px;border:1px solid var(--line);background:#0f120d;color:var(--text);font:13px ui-monospace,monospace;padding:8px;display:none}
+.note{margin-top:10px;padding:8px 10px;border-radius:8px;background:#2b2413;border:1px solid #5d4a1d;color:#f3dfae;font-size:13px;display:none}
+</style>
+<section class="champ" aria-label="Championship progress">
+  <div class="top">
+    <div><div class="lbl">Alliance points</div><div class="big" id="cTotal">—</div></div>
+    <div class="tierBadge"><div class="lbl">Tier</div><div class="disp" id="cTier">—</div></div>
+  </div>
+  <div class="bar" id="cBar"><div class="fill" id="cFill"></div></div>
+  <div class="meta"><span id="cNext">Loading…</span><span id="cEnds"></span></div>
+  <div class="rstat" id="cRound"></div>
+  <div class="note" id="note"></div>
+  <div class="snapinfo" id="snapInfo"></div>
+</section>
+
+<style>
+.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px -12px 12px;padding:8px 12px;background:rgba(13,16,12,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.tabs button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 2px;font-family:"Barlow Condensed";font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:14px;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected=true]{background:linear-gradient(180deg,#f2c662,#c98a26);color:#1b1407;border-color:#f2c662}
+</style>
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="board" aria-selected="true">Board</button>
+  <button role="tab" data-tab="scores" aria-selected="false">Scores</button>
+  <button role="tab" data-tab="levels" aria-selected="false">Levels</button>
+  <button role="tab" data-tab="bonus" aria-selected="false">Bonus</button>
+  <button role="tab" data-tab="rounds" aria-selected="false">Rounds</button>
+</nav>
+
+<style>
+.panel{display:none}.panel.on{display:block}
+.search{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);margin-bottom:10px;font-size:16px}
+.search:focus,.num:focus,.txt:focus{outline:2px solid var(--gold);outline-offset:1px}
+.row{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);background:var(--panel);border-radius:11px;margin-bottom:6px}
+.rk{font-family:"Bebas Neue";font-size:22px;text-align:center;color:var(--muted)}
+.rk.m1{color:#f6c94a}.rk.m2{color:#cfd6dc}.rk.m3{color:#e08a4f}
+.nm{font-weight:600;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{display:inline-block;margin-left:6px;font:700 11px "Barlow Condensed";padding:1px 6px;border-radius:5px;background:#24331f;color:#a7dc93;border:1px solid #3c5732;vertical-align:2px}
+.lg{display:inline-block;margin-left:4px;font:700 11px "Barlow Condensed";padding:1px 6px;border-radius:5px;vertical-align:2px;border:1px solid}
+.lg.L1{color:#cfd6dc;border-color:#555c60;background:#1d2124}.lg.L2{color:#9fd3f0;border-color:#2f5a72;background:#11212b}.lg.L3{color:#a7dc93;border-color:#3c5732;background:#16210f}.lg.L4{color:#f3c873;border-color:#6d5420;background:#251d0c}.lg.L5{color:#ffab8a;border-color:#7a3320;background:#2a130c}
+.lv.none{background:transparent;color:#77786a;border-style:dashed;border-color:#4b4c3e}
+.chips{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
+.chip{font:600 12px "Barlow Condensed";padding:2px 7px;border-radius:5px;background:#12150f;color:var(--muted);border:1px solid #2c2f24}
+.chip .bd{font-weight:700;margin-right:3px}
+.b-lt5{color:#ffb7a3!important;border-color:#7a3320!important;background:#2a130c!important}
+.b-5{color:#ffcf8f!important;border-color:#7a5420!important;background:#2a1d0c!important}
+.b-10{color:#f3e27a!important;border-color:#6d6520!important;background:#24220c!important}
+.b-15{color:#a7dc93!important;border-color:#3c5732!important;background:#16210f!important}
+.b-15p{color:#8fe3d6!important;border-color:#2b625a!important;background:#0f2220!important}
+.b-unk{color:#9a9b8c!important;border-style:dashed!important}
+.legend{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px;align-items:center}
+.legend .lt{font:600 12px "Barlow Condensed";color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
+.legend button{font:700 12px "Barlow Condensed";padding:4px 8px;border-radius:7px;border:1px solid;cursor:pointer}
+.legend button.off{opacity:.35}
+.chip.nq{color:#ffb7a3;border-color:#6b2f20;background:#2a140e}
+.tot{font-family:"Bebas Neue";font-size:24px;color:var(--gold2);text-align:right}
+.row.top1{border-color:#8a6a1f;background:linear-gradient(90deg,#2d2511,var(--panel) 60%)}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+</style>
+<section class="panel on" id="p-board" role="tabpanel">
+  <input class="search" id="q" type="search" placeholder="Search players…" aria-label="Search players">
+  <div class="copybox" id="copyBox"><button class="btn ghost" type="button" id="copyBtn">Copy results for Discord</button></div>
+  <textarea class="copyout" id="copyOut" readonly aria-label="Results text"></textarea>
+  <div class="legend" id="legend"></div>
+  <div id="board"></div>
+</section>
+
+<style>
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button{flex:1;padding:9px 0;border-radius:9px;border:1px solid var(--line);background:var(--panel);font-family:"Bebas Neue";font-size:20px;letter-spacing:.05em;color:var(--muted);cursor:pointer}
+.seg button.on{border-color:var(--gold);color:var(--gold2);background:#262012}
+.mode{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin:0 0 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.mode label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.mode input{accent-color:var(--gold)}
+.count{font:600 13px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 2px 8px;display:flex;justify-content:space-between}
+.erow{display:grid;grid-template-columns:1fr 108px 46px;gap:6px;align-items:center;padding:7px 8px 7px 10px;border:1px solid var(--line);background:var(--panel);border-radius:11px;margin-bottom:6px}
+.sub{font-size:12px;color:var(--muted)}
+.num,.txt{width:100%;padding:10px 10px;border-radius:9px;border:1px solid #4a4d3b;background:#0f120d;font-size:17px;font-weight:600;text-align:right}
+.num::placeholder{color:#5d5f50;font-weight:400}
+.num.saved{border-color:var(--green);box-shadow:0 0 0 1px var(--green)}
+.num.bad{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}
+.nqb{height:42px;border-radius:9px;border:1px solid #4a4d3b;background:#15170f;font:700 13px "Barlow Condensed";color:var(--muted);cursor:pointer}
+.nqb.on{background:#3a170e;border-color:var(--red);color:#ffb7a3}
+.hint{font-size:12px;color:var(--muted);margin:2px 2px 10px}
+</style>
+<section class="panel" id="p-scores" role="tabpanel">
+  <div class="seg" id="roundSeg"></div>
+  <div class="mode">
+    <span>I'm typing:</span>
+    <label><input type="radio" name="mode" value="round" checked> this round's points</label>
+    <label><input type="radio" name="mode" value="cum"> the game's running total</label>
+  </div>
+  <div class="hint" id="modeHint"></div>
+  <div class="count"><span id="sCount"></span><span id="sSum"></span></div>
+  <div id="entry"></div>
+</section>
+
+<style>
+.lrow{grid-template-columns:1fr 84px 34px}
+.lrow .num{text-align:center}
+.del{height:34px;width:34px;border-radius:8px;border:1px solid transparent;background:transparent;color:#6f7062;cursor:pointer;font-size:16px}
+.del:hover{border-color:#6b2f20;color:#ffb7a3}
+.toggle{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:10px}
+.toggle input{accent-color:var(--gold);width:18px;height:18px}
+.add{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:14px;padding:10px;border:1px dashed #4b4c3e;border-radius:12px}
+.add .txt{text-align:left}
+.btn{border:0;border-radius:9px;padding:0 16px;background:linear-gradient(180deg,#f2c662,#c98a26);color:#1b1407;font:700 15px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.danger{background:#b6452a;color:#fff}
+.confirm{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;padding-top:6px;flex-wrap:wrap}
+</style>
+<section class="panel" id="p-levels" role="tabpanel">
+  <div class="count"><span id="lCount"></span></div>
+  <label class="toggle"><input type="checkbox" id="missingOnly"> Show only players with no level yet</label>
+  <div id="levels"></div>
+  <form class="add" id="addForm" autocomplete="off">
+    <input class="txt" id="addName" placeholder="New player name" aria-label="New player name" maxlength="40">
+    <button class="btn" type="submit">Add</button>
+  </form>
+</section>
+
+<style>
+.rcard{border:1px solid var(--line);background:linear-gradient(180deg,var(--panel2),var(--panel));border-radius:14px;padding:12px;margin-bottom:10px}
+.rcard h3{font-size:26px;color:var(--gold2);display:flex;justify-content:space-between;align-items:baseline}
+.rcard h3 small{font:600 12px "Barlow Condensed";color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.rfields{display:grid;grid-template-columns:1fr 90px;gap:6px;margin:8px 0}
+.rfields .txt{text-align:left;font-size:15px}
+.rfields .num{font-size:15px;text-align:center}
+.when{font-size:13px;color:var(--text);margin-top:2px}
+.slbl{grid-column:1/-1;display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:#10130d;border:1px solid #2c2f24;border-radius:9px;padding:7px 8px}
+.stat .lbl{font:600 11px "Barlow Condensed";color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat .v{font-family:"Bebas Neue";font-size:21px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settings{margin-top:16px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--panel)}
+.settings h3{font-size:22px;color:var(--gold2);margin-bottom:6px}
+.settings label{display:block;font-size:13px;color:var(--muted);margin:8px 0 4px}
+.settings .txt{text-align:left;font-size:15px}
+</style>
+<style>
+.btable{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.btable th,.btable td{padding:8px 6px;text-align:right;border-bottom:1px solid #2a2d22}
+.btable th{font:700 12px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--panel2)}
+.btable th:first-child,.btable td:first-child{text-align:left;padding-left:10px}
+.btable tr:last-child td{border-bottom:0}
+.btable td.n{font-weight:600;font-variant-numeric:tabular-nums}
+.btable .cnt{font:600 11px "Barlow Condensed";color:var(--muted);display:block}
+.proj{margin-top:12px;border:1px solid #5d4a1d;background:linear-gradient(180deg,#2a2210,#1b170c);border-radius:14px;padding:12px}
+.proj h3{font-size:22px;color:var(--gold2)}
+.proj .seg{margin:8px 0}
+.proj .seg button{font-size:16px}
+.pgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.small{font-size:12px;color:var(--muted);margin-top:8px}
+.bsec{font:700 13px "Barlow Condensed";text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:16px 2px 6px}
+</style>
+<section class="panel" id="p-bonus" role="tabpanel">
+  <div class="bsec">Takedown bonus per tournament</div>
+  <table class="btable" id="btable"></table>
+  <div class="small">League comes from each player's level. Players count here once their level is recorded on the Levels tab.</div>
+  <div class="small"><b>Takedown colors</b> on the Board, Scores and Rounds tabs compare a player's round points with these values for their league: <span class="chip b-lt5">&lt;5</span> under the 5-takedown value · <span class="chip b-5">5</span> · <span class="chip b-10">10</span> · <span class="chip b-15">15</span> reached that value · <span class="chip b-15p">15+</span> beyond the 15 value by more than one 5-takedown step (e.g. over 2,250 for Specialist) · <span class="chip b-unk">?</span> level not recorded.</div>
+  <div class="proj">
+    <h3>Bonus calculator</h3>
+    <div class="small" style="margin-top:2px">If every player with a recorded level reaches…</div>
+    <div class="seg" id="tdSeg"></div>
+    <div class="pgrid" id="pgrid"></div>
+    <div class="small" id="pnote"></div>
+  </div>
+  <div class="bsec">Players by league</div>
+  <div id="blist"></div>
+</section>
+
+<section class="panel" id="p-rounds" role="tabpanel">
+  <div id="rounds"></div>
+  <div class="settings">
+    <h3>Championship settings</h3>
+    <label for="tiersIn">Reward tier thresholds (separate with a comma and space)</label>
+    <input class="txt" id="tiersIn" inputmode="numeric">
+    <label for="endsIn">Championship ends</label>
+    <input class="txt" id="endsIn" type="datetime-local">
+  </div>
+</section>
+
+</div>
+
+<script src="data.js"></script>
+<script>
+const R=[1,2,3,4];
+const S={players:new Map(),rounds:{},cfg:null,tab:'board',round:1,order:null,readOnly:false,mode:'round'};
+let db=null;
+try{const m=localStorage.getItem('rr-mode');if(m)S.mode=m}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>(typeof n==='number'?n.toLocaleString('en-US'):'—');
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e};
+const rv=(p,r)=>p['r'+r];
+const pts=(p,r)=>typeof rv(p,r)==='number'?rv(p,r):0;
+const total=p=>R.reduce((a,r)=>a+pts(p,r),0);
+const prevSum=(p,r)=>R.filter(x=>x<r).reduce((a,x)=>a+pts(p,x),0);
+const list=()=>[...S.players.values()];
+/* takedown bonus by league (from player level) */
+const LEAGUES=[
+ {n:1,roman:'I',name:'Beginner',lvl:'8–13',min:8,max:13,b:[300,500,700]},
+ {n:2,roman:'II',name:'Trainer',lvl:'14–19',min:14,max:19,b:[450,750,1050]},
+ {n:3,roman:'III',name:'Veteran',lvl:'20–25',min:20,max:25,b:[600,1000,1400]},
+ {n:4,roman:'IV',name:'Specialist',lvl:'26–32',min:26,max:32,b:[750,1250,1750]},
+ {n:5,roman:'V',name:'Expert',lvl:'33–35',min:33,max:99,b:[900,1500,2100]}];
+const TD=[5,10,15];
+function league(p){const l=p&&typeof p.level==='number'?p.level:null;if(l==null||l<8)return null;return LEAGUES.find(g=>l>=g.min&&l<=g.max)||null}
+const BANDS=[{k:'lt5',t:'<5'},{k:'5',t:'5'},{k:'10',t:'10'},{k:'15',t:'15'},{k:'15p',t:'15+'}];
+/* takedown band: a round's points compared with what 5/10/15 takedowns are worth in the player's league.
+   "15+" = more than the 15-takedown value plus one more step of the same size (the 10→15 gap). */
+function band(p,r){const v=rv(p,r);if(v==='NQ')return{k:'nq',t:'NQ'};if(typeof v!=='number')return null;const g=league(p);if(!g)return{k:'unk',t:'?'};
+  const[b5,b10,b15]=g.b;return v<b5?BANDS[0]:v<b10?BANDS[1]:v<b15?BANDS[2]:v<b15+(b15-b10)?BANDS[3]:BANDS[4]}
+function bandTag(b){return el('span','chip b-'+b.k,b.t==='NQ'||b.t==='?'?b.t:b.t+' TD')}
+let bandFilter=null;
+function lgChip(g){const c=el('span','lg L'+g.n,g.name+' league');c.title='League '+g.roman+' · level '+g.lvl;return c}
+function note(msg){const n=$('note');n.textContent=msg||'';n.style.display=msg?'block':'none'}
+
+/* writes: one at a time per document */
+const queue={};
+function write(path,data,input){
+  if(!db||S.readOnly)return;
+  queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).update(data)).then(()=>{
+    if(input){input.classList.add('saved');setTimeout(()=>input.classList.remove('saved'),900)}
+  }).catch(e=>{
+    if(e&&e.code==='invalid_argument'){S.readOnly=true;note('You can view this tracker, but only alliance leaders with edit access can change it.');renderAll()}
+    else note('Could not save just now – check your connection and try again.');
+  });
+}
+
+/* championship header */
+function renderChamp(){
+  const all=list();const tot=all.reduce((a,p)=>a+total(p),0);
+  $('cTotal').textContent=all.length?fmt(tot):'—';
+  const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).filter(n=>typeof n==='number').sort((a,b)=>a-b);
+  const reached=tiers.filter(t=>tot>=t).length;
+  $('cTier').textContent=tiers.length?reached+'/'+tiers.length:'—';
+  const bar=$('cBar');bar.querySelectorAll('.tick').forEach(t=>t.remove());
+  // tiers evenly spaced along the bar; fill moves proportionally within the current tier's segment
+  const n=tiers.length||1;
+  tiers.forEach((t,i)=>{const k=el('div','tick'+(tot>=t?' hit':''));k.style.left=i===n-1?'calc(100% - 2px)':((i+1)/n*100)+'%';k.appendChild(el('span',null,String(i+1)));bar.appendChild(k)});
+  let pos=0;if(tiers.length){const i=tiers.filter(t=>tot>=t).length;if(i>=n)pos=1;else{const lo=i?tiers[i-1]:0,hi=tiers[i];pos=(i+(tot-lo)/(hi-lo))/n}}
+  $('cFill').style.width=(pos*100)+'%';
+  const next=tiers.find(t=>t>tot);
+  $('cNext').textContent='';
+  if(!tiers.length)$('cNext').textContent=S.cfg?'Set tier thresholds in Rounds':'Loading…';
+  else if(next){const b=el('b',null,fmt(next-tot));$('cNext').append('Tier '+(reached+1)+' in ',b,' pts')}
+  else $('cNext').textContent='Top tier reached!';
+  renderEnds();renderRoundStatus();
+}
+function renderEnds(){
+  const e=$('cEnds');e.textContent='';
+  if(!S.cfg||!S.cfg.endsAt)return;
+  const ms=new Date(S.cfg.endsAt)-Date.now();
+  if(isNaN(ms))return;
+  if(ms<=0){e.textContent='Championship ended';return}
+  const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);
+  e.append('Ends in ',el('b',null,d+'d '+h+'h'));
+}
+/* round schedule: each round runs 3 days from its start (Fri noon → Mon noon) */
+const DAY=864e5,RLEN=3*DAY;
+function rStart(r){const v=S.rounds[r]&&S.rounds[r].start;const d=v?new Date(v):null;return d&&!isNaN(d)?d:null}
+function rState(r){const s=rStart(r);if(!s)return null;const n=Date.now();return n<s?'upcoming':n<+s+RLEN?'live':'done'}
+function dur(ms){const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'}
+const dfmt=d=>d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+function rRange(r){const s=rStart(r);return s?dfmt(s)+' → '+dfmt(new Date(+s+RLEN)):'Dates not set'}
+function currentRound(){const live=R.find(r=>rState(r)==='live');if(live)return live;const done=R.filter(r=>rState(r)==='done');return done.length?done[done.length-1]:null}
+function renderRoundStatus(){
+  const e=$('cRound');e.textContent='';
+  const live=R.find(r=>rState(r)==='live');
+  if(live){const end=+rStart(live)+RLEN;e.append(el('span','live'),el('b',null,'Round '+live+' is live'),' · ends in ',el('b',null,dur(end-Date.now())))}
+  else{const next=R.find(r=>rState(r)==='upcoming');
+    if(next)e.append(el('b',null,'Round '+next),' starts in ',el('b',null,dur(rStart(next)-Date.now())),' · '+dfmt(rStart(next)));
+    else if(R.every(r=>rState(r)==='done'))e.append(el('b',null,'All 4 rounds finished'));}
+  const need=R.filter(r=>rState(r)==='done'&&!list().some(p=>rv(p,r)!=null));
+  if(need.length){if(e.childNodes.length)e.append(' · ');e.append(el('b',null,'Scores needed: Round '+need.join(', ')))}
+  e.style.display=e.childNodes.length?'block':'none';
+}
+let roundPicked=false;
+setInterval(()=>{renderEnds();renderRoundStatus()},60000);
+
+/* leaderboard */
+function renderBoard(){
+  const box=$('board');box.textContent='';
+  const q=$('q').value.trim().toLowerCase();
+  const fr=currentRound()||1;
+  const lg=$('legend');lg.textContent='';lg.appendChild(el('span','lt','R'+fr+' takedowns:'));
+  BANDS.forEach(b=>{const n=list().filter(p=>{const x=band(p,fr);return x&&x.k===b.k}).length;const bt=el('button','b-'+b.k+(bandFilter&&bandFilter!==b.k?' off':''),b.t+' ('+n+')');bt.type='button';bt.title='Show only players at '+b.t+' takedowns in round '+fr;bt.onclick=()=>{bandFilter=bandFilter===b.k?null:b.k;renderBoard()};lg.appendChild(bt)});
+  const all=list().sort((a,b)=>total(b)-total(a)||String(a.name).localeCompare(String(b.name)));
+  if(!all.length){box.appendChild(el('div','empty',db?'No players yet.':'Loading players…'));return}
+  let rank=0,prev=null,i=0;
+  for(const p of all){
+    i++;const t=total(p);
+    if(t!==prev){rank=i;prev=t}
+    if(q&&!String(p.name).toLowerCase().includes(q))continue;
+    if(bandFilter){const x=band(p,fr);if(!x||x.k!==bandFilter)continue}
+    const row=el('div','row'+(t>0&&rank===1?' top1':''));
+    row.appendChild(el('div','rk'+(t>0&&rank<=3?' m'+rank:''),t>0?String(rank):'–'));
+    const mid=el('div');const nm=el('div','nm',String(p.name));
+    nm.appendChild(typeof p.level==='number'?el('span','lv','LV '+p.level):el('span','lv none','LV ?'));{const g=league(p);if(g){const c=el('span','lg L'+g.n,g.name);c.title=g.name+' league ('+g.roman+') · level '+g.lvl;nm.appendChild(c)}}
+    mid.appendChild(nm);
+    const ch=el('div','chips');
+    R.forEach(r=>{const v=rv(p,r);if(v==null)return;const b=band(p,r);const c=el('span','chip'+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
+    mid.appendChild(ch);row.appendChild(mid);
+    row.appendChild(el('div','tot',t>0?fmt(t):'0'));
+    box.appendChild(row);
+  }
+}
+
+/* score entry */
+function parseNum(s){s=String(s).replace(/[,\s]/g,'');if(s==='')return null;if(!/^\d+$/.test(s))return NaN;return +s}
+function renderEntry(){
+  const seg=$('roundSeg');seg.textContent='';
+  R.forEach(r=>{const st=rState(r);const b=el('button',r===S.round?'on':'','Round '+r+(st==='live'?' •':''));b.type='button';b.onclick=()=>{S.round=r;S.order=null;roundPicked=true;renderEntry()};seg.appendChild(b)});
+  document.querySelectorAll('input[name=mode]').forEach(i=>i.checked=i.value===S.mode);
+  $('modeHint').textContent=S.mode==='cum'
+    ?'Type the number shown next to each player on the game\'s Contributors list. The app subtracts earlier rounds to get this round\'s points.'
+    :'Type the points each player earned in this round only.';
+  const r=S.round;
+  if(!S.order){S.order=list().sort((a,b)=>(prevSum(b,r)+pts(b,r))-(prevSum(a,r)+pts(a,r))||String(a.name).localeCompare(String(b.name))).map(p=>p.id)}
+  list().forEach(p=>{if(!S.order.includes(p.id))S.order.push(p.id)});
+  const box=$('entry');box.textContent='';
+  let done=0,sum=0;
+  for(const id of S.order){
+    const p=S.players.get(id);if(!p)continue;
+    const v=rv(p,r);if(v!=null)done++;if(typeof v==='number')sum+=v;
+    const row=el('div','erow');
+    const info=el('div');info.appendChild(el('div','nm',String(p.name)));
+    const before=prevSum(p,r);
+    const sub=el('div','sub',S.mode==='cum'&&r>1?'Before R'+r+': '+fmt(before)+' ':(typeof p.level==='number'?'Level '+p.level+' ':''));const bb=band(p,r);if(bb&&bb.k!=='nq')sub.appendChild(bandTag(bb));info.appendChild(sub);
+    row.appendChild(info);
+    const inp=el('input','num');inp.inputMode='numeric';inp.placeholder=v==='NQ'?'NQ':'0';inp.dataset.key='s-'+id;
+    inp.setAttribute('aria-label',p.name+' round '+r+' points');
+    inp.value=typeof v==='number'?fmt(S.mode==='cum'?v+before:v):'';
+    inp.disabled=S.readOnly;
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();const all=[...box.querySelectorAll('.num')];const n=all[all.indexOf(inp)+1];if(n)n.focus()}});
+    inp.addEventListener('change',()=>{
+      const n=parseNum(inp.value);inp.classList.remove('bad');
+      if(Number.isNaN(n)){inp.classList.add('bad');return}
+      let val=n;
+      if(n!=null&&S.mode==='cum'){val=n-before;if(val<0){inp.classList.add('bad');note(p.name+': that total is lower than their earlier rounds ('+fmt(before)+').');return}}
+      note('');
+      if(val===rv(p,r))return;
+      p['r'+r]=val;write('players/'+id,{['r'+r]:val},inp);renderChamp();updateCounts();
+    });
+    row.appendChild(inp);
+    const nq=el('button','nqb'+(v==='NQ'?' on':''),'NQ');nq.type='button';nq.title='Not qualified';nq.disabled=S.readOnly;
+    nq.onclick=()=>{const nv=rv(p,r)==='NQ'?null:'NQ';p['r'+r]=nv;write('players/'+id,{['r'+r]:nv});renderEntry();renderChamp()};
+    row.appendChild(nq);
+    box.appendChild(row);
+  }
+  updateCounts();
+}
+function updateCounts(){
+  const r=S.round;const all=list();
+  const done=all.filter(p=>rv(p,r)!=null).length,sum=all.reduce((a,p)=>a+pts(p,r),0);
+  $('sCount').textContent=done+' / '+all.length+' entered';
+  $('sSum').textContent='Round '+r+': '+fmt(sum)+' pts';
+}
+document.querySelectorAll('input[name=mode]').forEach(i=>i.addEventListener('change',()=>{S.mode=i.value;try{localStorage.setItem('rr-mode',S.mode)}catch(e){}renderEntry()}));
+
+/* levels */
+let pendingDel=null;
+function renderLevels(){
+  const box=$('levels');box.textContent='';
+  const all=list().sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
+  const have=all.filter(p=>typeof p.level==='number').length;
+  $('lCount').textContent=have+' / '+all.length+' levels recorded';
+  const only=$('missingOnly').checked;
+  for(const p of all){
+    if(only&&typeof p.level==='number'&&document.activeElement?.dataset?.key!=='l-'+p.id)continue;
+    const row=el('div','erow lrow');
+    const info=el('div');info.appendChild(el('div','nm',String(p.name)));const lsub=el('div','sub');const setL=()=>{lsub.textContent='';const g=league(p);if(g){lsub.appendChild(lgChip(g));lsub.append(' max bonus '+fmt(g.b[2]))}else if(typeof p.level==='number')lsub.textContent='Below league levels'};setL();info.appendChild(lsub);row.appendChild(info);
+    const inp=el('input','num');inp.inputMode='numeric';inp.placeholder='Lv';inp.dataset.key='l-'+p.id;
+    inp.setAttribute('aria-label',p.name+' level');
+    inp.value=typeof p.level==='number'?String(p.level):'';inp.disabled=S.readOnly;
+    inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const all=[...box.querySelectorAll('.num')];const n=all[all.indexOf(inp)+1];inp.blur();if(n)n.focus()}});
+    inp.addEventListener('change',()=>{const n=parseNum(inp.value);inp.classList.remove('bad');if(Number.isNaN(n)||(n!=null&&(n<1||n>99))){inp.classList.add('bad');return}if(n===(p.level??null))return;p.level=n;setL();write('players/'+p.id,{level:n},inp);$('lCount').textContent=list().filter(x=>typeof x.level==='number').length+' / '+list().length+' levels recorded'});
+    row.appendChild(inp);
+    const d=el('button','del','✕');d.type='button';d.title='Remove '+p.name;d.setAttribute('aria-label','Remove '+p.name);d.disabled=S.readOnly;
+    d.onclick=()=>{pendingDel=pendingDel===p.id?null:p.id;renderLevels()};
+    row.appendChild(d);
+    if(pendingDel===p.id){
+      const c=el('div','confirm');c.appendChild(el('span',null,'Remove '+p.name+' and all their scores?'));
+      const y=el('button','btn danger','Remove');y.type='button';y.onclick=()=>{pendingDel=null;S.players.delete(p.id);db&&db.doc('players/'+p.id).delete().catch(()=>note('Could not remove – try again.'));renderAll()};
+      const n=el('button','btn ghost','Cancel');n.type='button';n.onclick=()=>{pendingDel=null;renderLevels()};
+      c.append(y,n);row.appendChild(c);
+    }
+    box.appendChild(row);
+  }
+  if(!all.length)box.appendChild(el('div','empty',db?'No players yet.':'Loading players…'));
+  $('addForm').style.display=S.readOnly?'none':'grid';
+}
+$('missingOnly').addEventListener('change',renderLevels);
+$('addForm').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('addName').value.trim();if(!name||!db)return;
+  if(list().some(p=>String(p.name).toLowerCase()===name.toLowerCase())){note(name+' is already on the list.');return}
+  const id='p-'+(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x')+'-'+Date.now().toString(36);
+  const doc={name,level:null,r1:null,r2:null,r3:null,r4:null};
+  S.players.set(id,{id,...doc});$('addName').value='';note('');
+  db.doc('players/'+id).set(doc).catch(()=>note('Could not add '+name+' – try again.'));
+  renderAll();
+});
+
+/* copy results as plain text (for Discord etc.) */
+function resultsText(){
+  const all=list().sort((a,b)=>total(b)-total(a)||String(a.name).localeCompare(String(b.name)));
+  const tot=all.reduce((a,p)=>a+total(p),0);
+  const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).slice().sort((a,b)=>a-b);
+  const reached=tiers.filter(t=>tot>=t).length,next=tiers.find(t=>t>tot);
+  const played=R.filter(r=>all.some(p=>rv(p,r)!=null));
+  const L=['**REX & RELAX – Alliance Championship**','Alliance points: '+fmt(tot)+' · Tier '+reached+'/'+tiers.length+(next?' · '+fmt(next-tot)+' to Tier '+(reached+1):''),''];
+  let rank=0,prev=null;
+  all.forEach((p,i)=>{const t=total(p);if(t!==prev){rank=i+1;prev=t}
+    const rs=played.map(r=>{const v=rv(p,r),b=band(p,r);return 'R'+r+' '+(v==='NQ'?'NQ':v==null?'–':fmt(v)+(b&&b.k!=='unk'?' ('+b.t+')':''))}).join(' | ');
+    L.push((t>0?rank+'.':'–')+' '+p.name+(typeof p.level==='number'?' (Lv '+p.level+')':'')+' – '+fmt(t)+(rs?'  ['+rs+']':''))});
+  L.push('','(n) = takedown band from round points');
+  return L.join('\n');
+}
+$('copyBtn').addEventListener('click',()=>{const t=resultsText();const o=$('copyOut');o.value=t;
+  const done=()=>{$('copyBtn').textContent='Copied! Paste it in Discord';setTimeout(()=>$('copyBtn').textContent='Copy results for Discord',2500)};
+  try{navigator.clipboard.writeText(t).then(done,()=>{o.style.display='block';o.select();$('copyBtn').textContent='Select the text below and copy it'})}catch(e){o.style.display='block';o.select()}});
+
+/* bonus */
+let tdPick=2;
+function renderBonus(){
+  const all=list();
+  const by=LEAGUES.map(g=>all.filter(p=>league(p)===g));
+  const t=$('btable');t.textContent='';
+  const hr=el('tr');['League','5 TD','10 TD','15 TD'].forEach(h=>hr.appendChild(el('th',null,h)));t.appendChild(hr);
+  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Level '+g.lvl+' · '+by[i].length+' player'+(by[i].length===1?'':'s')));tr.appendChild(c);g.b.forEach(v=>tr.appendChild(el('td','n',fmt(v))));t.appendChild(tr)});
+  const seg=$('tdSeg');seg.textContent='';
+  TD.forEach((n,i)=>{const b=el('button',i===tdPick?'on':'',n+' takedowns');b.type='button';b.onclick=()=>{tdPick=i;renderBonus()};seg.appendChild(b)});
+  const counted=all.filter(p=>league(p));
+  const per=counted.reduce((a,p)=>a+league(p).b[tdPick],0);
+  const left=R.filter(r=>rState(r)!=='done').length;
+  const tot=all.reduce((a,p)=>a+total(p),0);
+  const proj=tot+per*left;
+  const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).filter(n=>typeof n==='number').sort((a,b)=>a-b);
+  const ptier=tiers.filter(x=>proj>=x).length;
+  const g=$('pgrid');g.textContent='';
+  [['Bonus / round',counted.length?'+'+fmt(per):'—'],['Rounds left',String(left)],['Bonus total',counted.length?'+'+fmt(per*left):'—']]
+   .forEach(([l,v])=>{const s=el('div','stat');s.append(el('div','lbl',l),el('div','v',v));g.appendChild(s)});
+  const pn=$('pnote');pn.textContent='';
+  if(!counted.length)pn.textContent='Record player levels on the Levels tab to see the bonus.';
+  else{pn.append('Points so far ('+fmt(tot)+') + bonus = ',el('b',null,fmt(proj)),tiers.length?' → Tier '+ptier+' of '+tiers.length+'. Regular tournament points come on top of this.':'.');
+    if(counted.length<all.length)pn.append(' '+(all.length-counted.length)+' player'+(all.length-counted.length===1?'':'s')+' not counted yet (no level, or below level 8).')}
+  const bl=$('blist');bl.textContent='';
+  LEAGUES.slice().reverse().forEach(gg=>{const ps=by[gg.n-1].sort((a,b)=>b.level-a.level||String(a.name).localeCompare(String(b.name)));if(!ps.length)return;
+    ps.forEach(p=>{const row=el('div','row');row.style.gridTemplateColumns='1fr auto';const m=el('div');const nm=el('div','nm',String(p.name));nm.appendChild(el('span','lv','LV '+p.level));nm.appendChild(lgChip(gg));m.appendChild(nm);
+      m.appendChild(el('div','sub',gg.b.map((v,i)=>TD[i]+' TD: '+fmt(v)).join('  ·  ')));row.appendChild(m);row.appendChild(el('div','tot',fmt(gg.b[2])));bl.appendChild(row)})});
+  if(!bl.childNodes.length)bl.appendChild(el('div','empty','No levels recorded yet.'));
+}
+
+/* rounds */
+function renderRounds(){
+  const box=$('rounds');box.textContent='';
+  const all=list();
+  R.forEach(r=>{
+    const rd=S.rounds[r]||{};
+    const c=el('div','rcard');
+    const h=el('h3',null,'Round '+r);
+    const scored=all.filter(p=>typeof rv(p,r)==='number');
+    const stt=rState(r);h.appendChild(el('small',null,stt==='live'?'● Live now':stt==='upcoming'?'Upcoming':stt==='done'?(scored.length?'Finished':'Finished · scores needed'):'Not scheduled'));c.appendChild(h);
+    c.appendChild(el('div','when',rRange(r)));
+    if(window.SNAPSHOT&&(rd.name||typeof rd.tier==='number'))c.appendChild(el('div','when',[rd.name,typeof rd.tier==='number'?'Reward tier '+rd.tier:''].filter(Boolean).join(' · ')));
+    const f=el('div','rfields');
+    const nm=el('input','txt');nm.placeholder='Tournament name';nm.value=rd.name||'';nm.dataset.key='rn-'+r;nm.disabled=S.readOnly;nm.setAttribute('aria-label','Round '+r+' tournament name');
+    nm.addEventListener('change',()=>{const v=nm.value.trim();if(v===(rd.name||''))return;S.rounds[r]={...(S.rounds[r]||{}),name:v};saveRound(r,{name:v},nm)});
+    const tr=el('input','num');tr.placeholder='Tier';tr.inputMode='numeric';tr.value=typeof rd.tier==='number'?'Tier '+rd.tier:'';tr.dataset.key='rt-'+r;tr.disabled=S.readOnly;tr.setAttribute('aria-label','Round '+r+' reward tier');
+    tr.addEventListener('focus',()=>{tr.value=typeof rd.tier==='number'?String(rd.tier):''});
+    tr.addEventListener('change',()=>{const n=parseNum(tr.value.replace(/tier/i,''));if(Number.isNaN(n))return;S.rounds[r]={...(S.rounds[r]||{}),tier:n};saveRound(r,{tier:n},tr)});
+    const sd=el('input','txt');sd.type='datetime-local';sd.dataset.key='rs-'+r;sd.disabled=S.readOnly;sd.setAttribute('aria-label','Round '+r+' start');
+    const s0=rStart(r);if(s0){const z=new Date(s0-s0.getTimezoneOffset()*6e4);sd.value=z.toISOString().slice(0,16)}
+    sd.addEventListener('change',()=>{const d=new Date(sd.value);if(isNaN(d))return;S.rounds[r]={...(S.rounds[r]||{}),start:d.toISOString()};saveRound(r,{},sd);renderRounds();renderRoundStatus()});
+    const sl=el('label','slbl','Starts (runs 3 days)');sl.appendChild(sd);
+    f.append(nm,tr,sl);c.appendChild(f);
+    const sum=scored.reduce((a,p)=>a+rv(p,r),0);
+    const nq=all.filter(p=>rv(p,r)==='NQ').length;
+    const top=scored.slice().sort((a,b)=>rv(b,r)-rv(a,r))[0];
+    const st=el('div','stats');
+    [['Points',scored.length?fmt(sum):'—'],['Scored',scored.length?String(scored.length):'—'],['Not qual.',scored.length||nq?String(nq):'—'],
+     ['Top player',top?String(top.name):'—'],['Top score',top?fmt(rv(top,r)):'—'],['Average',scored.length?fmt(Math.round(sum/scored.length)):'—']]
+     .forEach(([l,v])=>{const s=el('div','stat');s.append(el('div','lbl',l),el('div','v',v));st.appendChild(s)});
+    c.appendChild(st);
+    if(scored.length){const bl=el('div','legend');bl.style.margin='8px 0 0';bl.appendChild(el('span','lt','Takedowns:'));
+      BANDS.concat([{k:'unk',t:'?'}]).forEach(b=>{const n=all.filter(p=>{const x=band(p,r);return x&&x.k===b.k}).length;if(!n&&b.k==='unk')return;bl.appendChild(el('span','chip b-'+b.k,b.t+': '+n))});c.appendChild(bl)}
+    box.appendChild(c);
+  });
+  const ti=$('tiersIn'),en=$('endsIn');
+  if(document.activeElement!==ti)ti.value=S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers.map(fmt).join(', '):'';
+  if(document.activeElement!==en&&S.cfg&&S.cfg.endsAt){const d=new Date(S.cfg.endsAt);if(!isNaN(d)){const z=new Date(d-d.getTimezoneOffset()*6e4);en.value=z.toISOString().slice(0,16)}}
+  ti.disabled=en.disabled=S.readOnly;
+}
+function saveRound(r,data,input){
+  if(!db||S.readOnly)return;
+  const path='rounds/r'+r;
+  queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set({...(S.rounds[r]||{})})).then(()=>{if(input){input.classList.add('saved');setTimeout(()=>input.classList.remove('saved'),900)}}).catch(()=>note('Could not save round '+r+'.'));
+}
+$('tiersIn').addEventListener('change',()=>{
+  // values are separated by ", " (comma + space), ";" or spaces; commas inside a number are thousands separators
+  const parts=$('tiersIn').value.split(/,\s+|[;\s]+/).map(parseNum).filter(n=>typeof n==='number'&&n>0);
+  const tiers=[...new Set(parts)].sort((a,b)=>a-b);
+  if(!tiers.length)return;
+  S.cfg={...(S.cfg||{}),tiers};saveCfg();renderChamp();renderRounds();
+});
+$('endsIn').addEventListener('change',()=>{const d=new Date($('endsIn').value);if(isNaN(d))return;S.cfg={...(S.cfg||{}),endsAt:d.toISOString()};saveCfg();renderChamp()});
+function saveCfg(){if(!db||S.readOnly)return;const path='config/championship';queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set({...S.cfg})).catch(()=>note('Could not save settings.'))}
+
+/* tabs & render */
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  S.tab=b.dataset.tab;S.order=null;pendingDel=null;
+  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('on',p.id==='p-'+S.tab));
+  renderAll();
+}));
+$('q').addEventListener('input',renderBoard);
+function renderAll(){
+  const a=document.activeElement;const key=a&&a.dataset&&a.dataset.key;const typed=key?a.value:null;const sel=key?[a.selectionStart,a.selectionEnd]:null;
+  renderChamp();
+  if(S.tab==='board')renderBoard();
+  if(S.tab==='scores')renderEntry();
+  if(S.tab==='levels')renderLevels();
+  if(S.tab==='rounds')renderRounds();
+  if(S.tab==='bonus')renderBonus();
+  if(key){const n=document.querySelector('[data-key="'+key+'"]');if(n){n.value=typed;n.focus();try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
+}
+renderAll();
+
+/* data */
+(async()=>{
+  let timer=setTimeout(()=>note('Still connecting to the tracker data… if this stays, check your connection.'),10000);
+  const clear=()=>{if(timer){clearTimeout(timer);timer=null;if($('note').textContent.startsWith('Still connecting'))note('')}};
+  if(window.SNAPSHOT){
+    const snap=window.SNAPSHOT;document.body.classList.add('snap');S.readOnly=true;
+    const mk=(id,d)=>({id,exists:true,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}});
+    const col=n=>Object.entries(snap[n]||{}).map(([id,d])=>mk(id,d));
+    db={collection:n=>({onSnapshot:cb=>{setTimeout(()=>cb({docs:col(n),metadata:{fromCache:false}}),0);return()=>{}}}),
+        doc:p=>({onSnapshot:cb=>{setTimeout(()=>{const [c,i]=p.split('/');const d=(snap[c]||{})[i];cb(d?mk(i,d):{id:i,exists:false,data:()=>undefined})},0);return()=>{}}})};
+    const at=new Date(snap.takenAt);$('snapInfo').textContent='Results as of '+(isNaN(at)?'—':dfmt(at))+' · read-only view';
+  }else db=await claude.use('db');
+  if(!db){clear();note('Sign in to Claude to see and edit the tracker data.');return}
+  db.collection('players').onSnapshot(s=>{
+    const m=new Map();s.docs.forEach(d=>{const v=d.data()||{};m.set(d.id,{id:d.id,...v})});
+    S.players=m;if(!s.metadata.fromCache)clear();renderAll();
+  },()=>{clear();note('The tracker data could not be loaded.')});
+  db.collection('rounds').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const n=+d.id.replace('r','');if(n)o[n]=d.data()||{}});S.rounds=o;if(!roundPicked){const c=currentRound();if(c&&c!==S.round){S.round=c;S.order=null}}renderAll()},()=>{});
+  db.doc('config/championship').onSnapshot(d=>{S.cfg=d.exists?d.data():{};renderChamp();if(S.tab==='rounds')renderRounds()},()=>{});
+})();
+</script>
+</body>
+</html>
