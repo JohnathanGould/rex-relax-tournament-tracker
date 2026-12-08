@@ -50,6 +50,18 @@ button,input{font:inherit;color:inherit}
 .bar .tick span{position:absolute;top:20px;transform:translateX(-50%);font:600 10px "Barlow Condensed";color:var(--muted);white-space:nowrap}
 .champ .meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);flex-wrap:wrap;gap:4px}
 .champ .meta b{color:var(--text);font-weight:600}
+.areq{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.areq .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.areq .big2{font-family:"Bebas Neue";font-size:24px;line-height:1;color:var(--text)}
+.areq .bar{margin:10px 0 20px}
+.areq .fill{background:linear-gradient(90deg,#3f8f3a,#7fd06a)}
+.areq.behind .fill{background:linear-gradient(90deg,#9e3a22,#e0603f)}
+.areq.pace .fill{background:linear-gradient(90deg,#b98422,#f2c662)}
+.areq .q{position:absolute;top:-4px;width:2px;height:18px;background:#56583f}
+.areq .q.hit{background:#d9d6c6}
+.areq .q span{position:absolute;top:20px;transform:translateX(-50%);font:600 10px "Barlow Condensed";color:var(--muted);white-space:nowrap}
+.areq .q.end span{transform:translateX(-100%)}
+.areq .st{font-weight:600}.areq.met .st{color:#a7dc93}.areq.pace .st{color:#f3c873}.areq.behind .st{color:#ffb7a3}
 .rstat{margin-top:10px;padding:8px 10px;border-radius:9px;background:#10130d;border:1px solid #2c2f24;font-size:13px;color:var(--muted);display:none}
 .rstat b{color:var(--text);font-weight:600}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 3px rgba(109,187,88,.25);animation:pulse 1.6s infinite}
@@ -70,6 +82,12 @@ button,input{font:inherit;color:inherit}
   </div>
   <div class="bar" id="cBar"><div class="fill" id="cFill"></div></div>
   <div class="meta"><span id="cNext">Loading…</span><span id="cEnds"></span></div>
+  <div class="areq" id="aReq" style="display:none">
+    <div class="hd"><div class="lbl">Alliance 4-round target</div><div class="big2" id="aPct"></div></div>
+    <div class="bar" id="aBar"><div class="fill" id="aFill"></div></div>
+    <div class="meta"><span id="aLine"></span><span class="st" id="aSt"></span></div>
+    <div class="meta" style="margin-top:4px"><span id="aSub"></span></div>
+  </div>
   <div class="rstat" id="cRound"></div>
   <div class="note" id="note"></div>
   <div class="snapinfo" id="snapInfo"></div>
@@ -336,7 +354,26 @@ function renderChamp(){
   if(!tiers.length)$('cNext').textContent=S.cfg?'Set tier thresholds in Rounds':'Loading…';
   else if(next){const b=el('b',null,fmt(next-tot));$('cNext').append('Tier '+(reached+1)+' in ',b,' pts')}
   else $('cNext').textContent='Top tier reached!';
-  renderEnds();renderRoundStatus();
+  renderEnds();renderRoundStatus();renderAllianceReq(tot,tiers);
+}
+/* alliance target = every member's 4-round target added up; each round (quarter) needs a quarter of it */
+function renderAllianceReq(tot,tiers){
+  const box=$('aReq');const all=list();const counted=all.filter(p=>league(p));
+  if(!counted.length){box.style.display='none';return}
+  box.style.display='block';
+  const perRound=counted.reduce((a,p)=>a+cum(league(p),2),0),need=4*perRound,n=roundsPlayed(),pace=n*perRound;
+  const st=tot>=need?'met':tot>=pace?'pace':'behind';
+  box.className='areq '+st;
+  $('aPct').textContent=Math.round(tot/need*100)+'%';
+  const bar=$('aBar');bar.querySelectorAll('.q').forEach(q=>q.remove());
+  R.forEach(r=>{const q=el('div','q'+(tot>=r*perRound?' hit':'')+(r===4?' end':''));q.style.left=r===4?'calc(100% - 2px)':(r*25)+'%';q.appendChild(el('span',null,'R'+r+' · '+fmt(r*perRound)));q.title='After round '+r+': '+fmt(r*perRound);bar.appendChild(q)});
+  $('aFill').style.width=Math.min(100,tot/need*100)+'%';
+  $('aLine').textContent='';$('aLine').append(el('b',null,fmt(tot)),' of '+fmt(need));
+  $('aSt').textContent=st==='met'?'✓ Target met':st==='pace'?'On pace after '+n+'/4':'Behind by '+fmt(pace-tot);
+  const sub=$('aSub');sub.textContent='';
+  sub.append('Needs ',el('b',null,fmt(perRound)),' per round');
+  if(tiers&&tiers.length){const tt=tiers.filter(x=>need>=x).length;sub.append(' · hitting it reaches ',el('b',null,'Tier '+tt))}
+  if(counted.length<all.length)sub.append(' · '+(all.length-counted.length)+' without level not counted');
 }
 function renderEnds(){
   const e=$('cEnds');e.textContent='';
