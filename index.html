@@ -173,6 +173,7 @@ button,input{font:inherit;color:inherit}
 .chip.nq{color:#ffb7a3;border-color:#6b2f20;background:#2a140e}
 .tot{font-family:"Bebas Neue";font-size:24px;color:var(--gold2);text-align:right}
 .row.top1{border-color:#8a6a1f;background:linear-gradient(90deg,#2d2511,var(--panel) 60%)}
+.row.prev{border-style:dashed;opacity:.85}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
 </style>
 <section class="panel on" id="p-board" role="tabpanel">
@@ -334,6 +335,10 @@ const prevSum=(p,r)=>R.filter(x=>x<r).reduce((a,x)=>a+pts(p,x),0);
 const MAXM=50;
 const list=()=>[...S.players.values()].filter(p=>!p.archived);   // current members
 const archivedList=()=>[...S.players.values()].filter(p=>p.archived);
+/* members who left keep their points in the game's "Previous Members" slot, so they still count toward the alliance total */
+const prevMembers=()=>archivedList().filter(p=>R.some(r=>rv(p,r)!=null));
+const prevTotal=()=>prevMembers().reduce((a,p)=>a+total(p),0);
+const allianceTotal=()=>list().reduce((a,p)=>a+total(p),0)+prevTotal();
 S.history=[];
 /* takedown bonus by league (from player level) */
 const LEAGUES=[
@@ -392,7 +397,7 @@ function write(path,data,input){
 
 /* championship header */
 function renderChamp(){
-  const all=list();const tot=all.reduce((a,p)=>a+total(p),0);
+  const all=list();const tot=allianceTotal();
   $('cTotal').textContent=all.length?fmt(tot):'—';
   const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).filter(n=>typeof n==='number').sort((a,b)=>a-b);
   const reached=tiers.filter(t=>tot>=t).length;
@@ -500,6 +505,13 @@ function renderBoard(){
     row.appendChild(el('div','tot',t>0?fmt(t):'0'));
     row.tabIndex=0;row.title='Tap for '+p.name+'\'s history';row.onclick=()=>openPlayer(p.id);row.onkeydown=e=>{if(e.key==='Enter')openPlayer(p.id)};
     box.appendChild(row);
+  }
+  const pm=prevMembers();
+  if(pm.length&&!q&&!bandFilter&&!reqFilter){
+    const row=el('div','row prev');row.appendChild(el('div','rk','–'));
+    const mid=el('div');mid.appendChild(el('div','nm','Previous Members'));
+    mid.appendChild(el('div','sub','Left during this championship: '+pm.map(p=>p.name+' ('+fmt(total(p))+')').join(', ')+'. Their points still count toward the alliance total.'));
+    row.appendChild(mid);row.appendChild(el('div','tot',fmt(prevTotal())));box.appendChild(row);
   }
 }
 
@@ -624,7 +636,7 @@ $('addForm').addEventListener('submit',e=>{
 /* copy results as plain text (for Discord etc.) */
 function resultsText(){
   const all=list().sort((a,b)=>total(b)-total(a)||String(a.name).localeCompare(String(b.name)));
-  const tot=all.reduce((a,p)=>a+total(p),0);
+  const tot=allianceTotal();
   const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).slice().sort((a,b)=>a-b);
   const reached=tiers.filter(t=>tot>=t).length,next=tiers.find(t=>t>tot);
   const played=R.filter(r=>all.some(p=>rv(p,r)!=null));
@@ -634,6 +646,7 @@ function resultsText(){
     const rs=played.map(r=>{const v=rv(p,r),b=band(p,r);return 'R'+r+' '+(v==='NQ'?'NQ':v==null?'–':fmt(v)+(b&&b.k!=='unk'?' ('+b.t+')':''))}).join(' | ');
     const q=req(p);const tg=q?' · target '+Math.round(q.pct*100)+'% '+(q.st==='met'?'✅':q.st==='pace'?'🟡':'🔴'):'';
     L.push((t>0?rank+'.':'–')+' '+p.name+(typeof p.level==='number'?' (Lv '+p.level+')':'')+' – '+fmt(t)+tg+(rs?'  ['+rs+']':''))});
+  {const pm=prevMembers();if(pm.length)L.push('– Previous Members ('+pm.map(p=>p.name).join(', ')+') – '+fmt(prevTotal()))}
   L.push('','Target = 15-takedown minimum score × 4 rounds for your league. ✅ met · 🟡 on pace · 🔴 behind','(n) = takedown band from round points');
   return L.join('\n');
 }
@@ -695,7 +708,7 @@ async function endChampionship(name){
   if(!db||S.readOnly||ending)return;ending=true;const box=$('endConfirm');box.textContent='Saving…';
   try{
     const all=[...S.players.values()];const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).slice().sort((a,b)=>a-b);
-    const act=all.filter(p=>!p.archived);const tot=act.reduce((a,p)=>a+total(p),0);
+    const tot=all.reduce((a,p)=>a+total(p),0);
     const players={};all.forEach(p=>{if(!R.some(r=>rv(p,r)!=null))return;const g=league(p);
       players[p.id]={name:p.name,level:p.level??null,league:g?g.name:null,r1:p.r1??null,r2:p.r2??null,r3:p.r3??null,r4:p.r4??null,total:total(p),target:g?4*cum(g,2):null,archived:!!p.archived}});
     const rounds={};R.forEach(r=>{rounds['r'+r]={...(S.rounds[r]||{})}});
@@ -725,7 +738,7 @@ function renderBonus(){
   const counted=all.filter(p=>league(p));
   const per=counted.reduce((a,p)=>a+cum(league(p),tdPick),0);
   const left=R.filter(r=>rState(r)!=='done').length;
-  const tot=all.reduce((a,p)=>a+total(p),0);
+  const tot=allianceTotal();
   const proj=tot+per*left;
   const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).filter(n=>typeof n==='number').sort((a,b)=>a-b);
   const ptier=tiers.filter(x=>proj>=x).length;
