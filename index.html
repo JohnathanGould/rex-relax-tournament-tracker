@@ -60,6 +60,12 @@ button,input{font:inherit;color:inherit}
 .areq .q{position:absolute;top:-4px;width:2px;height:18px;background:#56583f}
 .areq .q.hit{background:#d9d6c6}
 .areq .q span{position:absolute;top:20px;transform:translateX(-50%);font:600 10px "Barlow Condensed";color:var(--muted);white-space:nowrap}
+.proj3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.proj3 .stat{background:#10130d;border:1px solid #2c2f24;border-radius:9px;padding:7px 8px}
+.proj3 .lbl{font:600 11px "Barlow Condensed";color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.proj3 .v{font-family:"Bebas Neue";font-size:20px;line-height:1.1}
+.proj3 .t{font:700 12px "Barlow Condensed";color:var(--gold2)}
+.proj3 .stat.hi{border-color:#6d5420;background:#1d170a}
 .areq .q.end span{transform:translateX(-100%)}
 .areq .st{font-weight:600}.areq.met .st{color:#a7dc93}.areq.pace .st{color:#f3c873}.areq.behind .st{color:#ffb7a3}
 .rstat{margin-top:10px;padding:8px 10px;border-radius:9px;background:#10130d;border:1px solid #2c2f24;font-size:13px;color:var(--muted);display:none}
@@ -87,6 +93,7 @@ button,input{font:inherit;color:inherit}
     <div class="bar" id="aBar"><div class="fill" id="aFill"></div></div>
     <div class="meta"><span id="aLine"></span><span class="st" id="aSt"></span></div>
     <div class="meta" style="margin-top:4px"><span id="aSub"></span></div>
+    <div class="proj3" id="aProj"></div>
   </div>
   <div class="rstat" id="cRound"></div>
   <div class="note" id="note"></div>
@@ -366,7 +373,7 @@ function renderAllianceReq(tot,tiers){
   box.className='areq '+st;
   $('aPct').textContent=Math.round(tot/need*100)+'%';
   const bar=$('aBar');bar.querySelectorAll('.q').forEach(q=>q.remove());
-  R.forEach(r=>{const q=el('div','q'+(tot>=r*perRound?' hit':'')+(r===4?' end':''));q.style.left=r===4?'calc(100% - 2px)':(r*25)+'%';q.appendChild(el('span',null,'R'+r+' · '+fmt(r*perRound)));q.title='After round '+r+': '+fmt(r*perRound);bar.appendChild(q)});
+  R.forEach(r=>{const q=el('div','q'+(tot>=r*perRound?' hit':'')+(r===4?' end':''));q.style.left=r===4?'calc(100% - 2px)':(r*25)+'%';const kk=x=>x>=1e6?(x/1e6).toFixed(2).replace(/0$/,'')+'M':Math.round(x/1000)+'k';q.appendChild(el('span',null,'R'+r+' '+kk(r*perRound)));q.title='After round '+r+': '+fmt(r*perRound);bar.appendChild(q)});
   $('aFill').style.width=Math.min(100,tot/need*100)+'%';
   $('aLine').textContent='';$('aLine').append(el('b',null,fmt(tot)),' of '+fmt(need));
   $('aSt').textContent=st==='met'?'✓ Target met':st==='pace'?'On pace after '+n+'/4':'Behind by '+fmt(pace-tot);
@@ -374,6 +381,16 @@ function renderAllianceReq(tot,tiers){
   sub.append('Needs ',el('b',null,fmt(perRound)),' per round');
   if(tiers&&tiers.length){const tt=tiers.filter(x=>need>=x).length;sub.append(' · hitting it reaches ',el('b',null,'Tier '+tt))}
   if(counted.length<all.length)sub.append(' · '+(all.length-counted.length)+' without level not counted');
+  /* projections */
+  const P=$('aProj');P.textContent='';const tierOf=x=>tiers.filter(t=>x>=t).length;
+  const card=(lbl,v,t,hi)=>{const c=el('div','stat'+(hi?' hi':''));c.append(el('div','lbl',lbl),el('div','v',v),el('div','t',t));P.appendChild(c)};
+  if(n>0){const pp=Math.round(tot/n*4);card('At current pace',fmt(pp),'Tier '+tierOf(pp))}
+  else card('At current pace','—','no rounds yet');
+  card('If all meet target',fmt(need),'Tier '+tierOf(need));
+  const left=4-n,goal=tiers.find(t=>t>Math.max(need,n>0?tot/n*4:0));
+  if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/left);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),'per round × '+left+' left',true)}
+  else if(goal&&tot<goal)card('Tier '+(tiers.indexOf(goal)+1),fmt(goal-tot),'still needed',true);
+  else card('Next tier','—',tiers.length&&tot>=tiers[tiers.length-1]?'Top tier reached!':'—',true);
 }
 function renderEnds(){
   const e=$('cEnds');e.textContent='';
