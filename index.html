@@ -147,6 +147,25 @@ button,input{font:inherit;color:inherit}
 .rfilt button.b-pace{color:#f3c873;border-color:#6d5420;background:#251d0c}
 .rfilt button.b-behind{color:#ffb7a3;border-color:#7a3320;background:#2a130c}
 .rfilt button.b-nolv{color:#9a9b8c;border:1px dashed #4b4c3e;background:transparent}
+.roster{font:600 13px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:0 2px 8px;display:flex;justify-content:space-between}
+.roster b{color:var(--gold2)}
+.arow{opacity:.8}
+.mini{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:0 10px;min-height:34px;font:700 13px "Barlow Condensed";color:var(--text);cursor:pointer}
+.mini.gold{border-color:#6d5420;color:var(--gold2)}
+.row{cursor:pointer}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet .in{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:16px 16px 0 0;padding:14px 14px 30px}
+.sheet .top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.sheet h2{font-size:30px;color:var(--gold2)}
+.htab{width:100%;border-collapse:collapse;font-size:12px;margin-top:6px}
+.hwrap{overflow-x:auto}
+.htab th,.htab td{padding:6px 4px;text-align:right;border-bottom:1px solid #2a2d22}
+.htab th{font:700 11px "Barlow Condensed";text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.htab th:first-child,.htab td:first-child{text-align:left}
+.pc{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px;margin-bottom:8px}
+.pc .hd{display:flex;justify-content:space-between;align-items:baseline}
+.pc .hd b{font-family:"Bebas Neue";font-size:22px;font-weight:400;color:var(--gold2)}
 .legend{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px;align-items:center}
 .legend .lt{font:600 12px "Barlow Condensed";color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-right:2px}
 .legend button{font:700 12px "Barlow Condensed";padding:4px 8px;border-radius:7px;border:1px solid;cursor:pointer}
@@ -160,6 +179,7 @@ button,input{font:inherit;color:inherit}
   <input class="search" id="q" type="search" placeholder="Search players…" aria-label="Search players">
   <div class="copybox" id="copyBox"><button class="btn ghost" type="button" id="copyBtn">Copy results for Discord</button></div>
   <textarea class="copyout" id="copyOut" readonly aria-label="Results text"></textarea>
+  <div class="roster" id="rosterB"></div>
   <div class="legend rfilt" id="reqLegend"></div>
   <div class="legend" id="legend"></div>
   <div id="board"></div>
@@ -210,9 +230,12 @@ button,input{font:inherit;color:inherit}
 .confirm{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:13px;padding-top:6px;flex-wrap:wrap}
 </style>
 <section class="panel" id="p-levels" role="tabpanel">
+  <div class="roster" id="rosterL"></div>
   <div class="count"><span id="lCount"></span></div>
   <label class="toggle"><input type="checkbox" id="missingOnly"> Show only players with no level yet</label>
   <div id="levels"></div>
+  <div class="bsec" id="archHd" style="display:none">Archived members (left the alliance)</div>
+  <div id="archived"></div>
   <form class="add" id="addForm" autocomplete="off">
     <input class="txt" id="addName" placeholder="New player name" aria-label="New player name" maxlength="40">
     <button class="btn" type="submit">Add</button>
@@ -282,10 +305,18 @@ button,input{font:inherit;color:inherit}
     <input class="txt" id="tiersIn" inputmode="numeric">
     <label for="endsIn">Championship ends</label>
     <input class="txt" id="endsIn" type="datetime-local">
+    <label for="champName">When this championship is over: name it and save it to history</label>
+    <input class="txt" id="champName" placeholder="e.g. December 2026" maxlength="40">
+    <button class="btn" type="button" id="endChamp" style="width:100%;margin-top:8px">Save to history &amp; start new championship</button>
+    <div id="endConfirm"></div>
   </div>
+  <div class="bsec">Past championships</div>
+  <div id="pastC"></div>
 </section>
 
 </div>
+
+<div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-label="Player history"><div class="in" id="sheetIn"></div></div>
 
 <script src="data.js"></script>
 <script>
@@ -300,7 +331,10 @@ const rv=(p,r)=>p['r'+r];
 const pts=(p,r)=>typeof rv(p,r)==='number'?rv(p,r):0;
 const total=p=>R.reduce((a,r)=>a+pts(p,r),0);
 const prevSum=(p,r)=>R.filter(x=>x<r).reduce((a,x)=>a+pts(p,x),0);
-const list=()=>[...S.players.values()];
+const MAXM=50;
+const list=()=>[...S.players.values()].filter(p=>!p.archived);   // current members
+const archivedList=()=>[...S.players.values()].filter(p=>p.archived);
+S.history=[];
 /* takedown bonus by league (from player level) */
 const LEAGUES=[
  {n:1,roman:'I',name:'Beginner',lvl:'8–13',min:8,max:13,b:[300,500,700],ms:[324,848,1570],x:1},
@@ -464,6 +498,7 @@ function renderBoard(){
     R.forEach(r=>{const v=rv(p,r);if(v==null)return;const b=band(p,r);const c=el('span','chip'+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
     mid.appendChild(ch);mid.appendChild(reqBar(p));row.appendChild(mid);
     row.appendChild(el('div','tot',t>0?fmt(t):'0'));
+    row.tabIndex=0;row.title='Tap for '+p.name+'\'s history';row.onclick=()=>openPlayer(p.id);row.onkeydown=e=>{if(e.key==='Enter')openPlayer(p.id)};
     box.appendChild(row);
   }
 }
@@ -538,24 +573,47 @@ function renderLevels(){
     inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const all=[...box.querySelectorAll('.num')];const n=all[all.indexOf(inp)+1];inp.blur();if(n)n.focus()}});
     inp.addEventListener('change',()=>{const n=parseNum(inp.value);inp.classList.remove('bad');if(Number.isNaN(n)||(n!=null&&(n<1||n>99))){inp.classList.add('bad');return}if(n===(p.level??null))return;p.level=n;setL();write('players/'+p.id,{level:n},inp);$('lCount').textContent=list().filter(x=>typeof x.level==='number').length+' / '+list().length+' levels recorded'});
     row.appendChild(inp);
-    const d=el('button','del','✕');d.type='button';d.title='Remove '+p.name;d.setAttribute('aria-label','Remove '+p.name);d.disabled=S.readOnly;
+    const d=el('button','del','✕');d.type='button';d.title='Archive '+p.name+' (left the alliance)';d.setAttribute('aria-label','Archive '+p.name);d.disabled=S.readOnly;
     d.onclick=()=>{pendingDel=pendingDel===p.id?null:p.id;renderLevels()};
     row.appendChild(d);
     if(pendingDel===p.id){
-      const c=el('div','confirm');c.appendChild(el('span',null,'Remove '+p.name+' and all their scores?'));
-      const y=el('button','btn danger','Remove');y.type='button';y.onclick=()=>{pendingDel=null;S.players.delete(p.id);db&&db.doc('players/'+p.id).delete().catch(()=>note('Could not remove – try again.'));renderAll()};
+      const c=el('div','confirm');c.appendChild(el('span',null,'Archive '+p.name+'? Their record is kept and they can be restored if they rejoin.'));
+      const y=el('button','btn','Archive');y.type='button';y.onclick=()=>{pendingDel=null;const at=new Date().toISOString();p.archived=true;p.archivedAt=at;write('players/'+p.id,{archived:true,archivedAt:at});renderAll()};
       const n=el('button','btn ghost','Cancel');n.type='button';n.onclick=()=>{pendingDel=null;renderLevels()};
       c.append(y,n);row.appendChild(c);
     }
     box.appendChild(row);
   }
   if(!all.length)box.appendChild(el('div','empty',db?'No players yet.':'Loading players…'));
-  $('addForm').style.display=S.readOnly?'none':'grid';
+  $('addForm').style.display=S.readOnly||all.length>=MAXM?'none':'grid';
+  /* archived members */
+  const ab=$('archived');ab.textContent='';const arch=archivedList().sort((a,b)=>String(a.name).localeCompare(String(b.name),undefined,{sensitivity:'base'}));
+  $('archHd').style.display=arch.length?'block':'none';
+  arch.forEach(p=>{const row=el('div','erow lrow arow');row.style.gridTemplateColumns='1fr auto auto';
+    const info=el('div');info.appendChild(el('div','nm',String(p.name)));
+    const at=p.archivedAt?new Date(p.archivedAt):null;info.appendChild(el('div','sub','Left '+(at&&!isNaN(at)?at.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'')+(typeof p.level==='number'?' · Lv '+p.level:'')));
+    row.appendChild(info);
+    const h=el('button','mini','History');h.type='button';h.onclick=()=>openPlayer(p.id);row.appendChild(h);
+    const rs=el('button','mini gold','Restore');rs.type='button';rs.disabled=S.readOnly||all.length>=MAXM;rs.title=all.length>=MAXM?'Alliance is full (50)':'Rejoined – restore to the roster';
+    rs.onclick=()=>restorePlayer(p);row.appendChild(rs);
+    if(pendingDel==='x-'+p.id){const c=el('div','confirm');c.appendChild(el('span',null,'Delete '+p.name+' for good, including their history?'));
+      const y=el('button','btn danger','Delete');y.type='button';y.onclick=()=>{pendingDel=null;S.players.delete(p.id);db&&db.doc('players/'+p.id).delete().catch(()=>note('Could not delete – try again.'));renderAll()};
+      const n=el('button','btn ghost','Cancel');n.type='button';n.onclick=()=>{pendingDel=null;renderLevels()};c.append(y,n);row.appendChild(c)}
+    else if(!S.readOnly){const dl=el('button','del','🗑');dl.type='button';dl.title='Delete for good';dl.setAttribute('aria-label','Delete '+p.name+' for good');dl.style.gridColumn='1/-1';dl.style.width='auto';dl.style.justifySelf='end';dl.style.fontSize='12px';dl.textContent='Delete for good';dl.onclick=()=>{pendingDel='x-'+p.id;renderLevels()};row.appendChild(dl)}
+    ab.appendChild(row)});
 }
+function restorePlayer(p){if(list().length>=MAXM){note('The alliance is full (50 members). Archive someone first.');return}
+  p.archived=false;write('players/'+p.id,{archived:false,archivedAt:null});note(p.name+' is back on the roster.');renderAll()}
+function renderRoster(){const n=list().length,open=MAXM-n;
+  ['rosterB','rosterL'].forEach(id=>{const e=$(id);if(!e)return;e.textContent='';const a=el('span');a.append('Members ',el('b',null,n+' / '+MAXM));e.appendChild(a);
+    e.appendChild(el('span',null,open>0?open+' open spot'+(open===1?'':'s'):'Alliance full'))})}
 $('missingOnly').addEventListener('change',renderLevels);
 $('addForm').addEventListener('submit',e=>{
   e.preventDefault();const name=$('addName').value.trim();if(!name||!db)return;
   if(list().some(p=>String(p.name).toLowerCase()===name.toLowerCase())){note(name+' is already on the list.');return}
+  const back=archivedList().find(p=>String(p.name).toLowerCase()===name.toLowerCase());
+  if(back){$('addName').value='';restorePlayer(back);return}
+  if(list().length>=MAXM){note('The alliance is full (50 members).');return}
   const id='p-'+(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x')+'-'+Date.now().toString(36);
   const doc={name,level:null,r1:null,r2:null,r3:null,r4:null};
   S.players.set(id,{id,...doc});$('addName').value='';note('');
@@ -582,6 +640,75 @@ function resultsText(){
 $('copyBtn').addEventListener('click',()=>{const t=resultsText();const o=$('copyOut');o.value=t;
   const done=()=>{$('copyBtn').textContent='Copied! Paste it in Discord';setTimeout(()=>$('copyBtn').textContent='Copy results for Discord',2500)};
   try{navigator.clipboard.writeText(t).then(done,()=>{o.style.display='block';o.select();$('copyBtn').textContent='Select the text below and copy it'})}catch(e){o.style.display='block';o.select()}});
+
+/* player detail & history */
+function openPlayer(id){
+  const p=S.players.get(id);if(!p)return;const box=$('sheetIn');box.textContent='';
+  const top=el('div','top');const h=el('h2',null,String(p.name));top.appendChild(h);
+  const x=el('button','mini','Close');x.type='button';x.onclick=closePlayer;top.appendChild(x);box.appendChild(top);
+  const meta=el('div','chips');
+  if(typeof p.level==='number')meta.appendChild(el('span','lv','LV '+p.level));
+  const g=league(p);if(g)meta.appendChild(lgChip(g));
+  if(p.archived)meta.appendChild(el('span','chip nq','Archived – left the alliance'));
+  box.appendChild(meta);
+  box.appendChild(el('div','bsec','This championship'));
+  const tb=el('table','htab');const hr=el('tr');['Round','Points','Takedowns'].forEach(t=>hr.appendChild(el('th',null,t)));tb.appendChild(hr);
+  R.forEach(r=>{const v=rv(p,r);const tr=el('tr');tr.appendChild(el('td',null,'Round '+r+(S.rounds[r]&&S.rounds[r].name?' · '+S.rounds[r].name:'')));
+    tr.appendChild(el('td',null,v==='NQ'?'NQ':v==null?'–':fmt(v)));const b=band(p,r);const td=el('td');if(b&&b.k!=='nq')td.appendChild(bandTag(b));tr.appendChild(td);tb.appendChild(tr)});
+  const tr=el('tr');tr.appendChild(el('td',null,'Total'));const tt=el('td',null,fmt(total(p)));tt.style.fontWeight='700';tr.appendChild(tt);tr.appendChild(el('td'));tb.appendChild(tr);
+  box.appendChild(tb);
+  if(!p.archived)box.appendChild(reqBar(p));
+  box.appendChild(el('div','bsec','Past championships'));
+  const past=S.history.filter(hh=>hh.players&&hh.players[id]);
+  if(!past.length)box.appendChild(el('div','small','No past championships saved for '+p.name+' yet.'));
+  else{const t2=el('table','htab');const h2=el('tr');['Champ.','R1','R2','R3','R4','Total','% target'].forEach(t=>h2.appendChild(el('th',null,t)));t2.appendChild(h2);
+    past.forEach(hh=>{const q=hh.players[id];const r=el('tr');r.appendChild(el('td',null,String(hh.name||'')));
+      R.forEach(n=>{const v=q['r'+n];r.appendChild(el('td',null,v==='NQ'?'NQ':typeof v==='number'?fmt(v):'–'))});
+      r.appendChild(el('td',null,fmt(q.total||0)));r.appendChild(el('td',null,typeof q.target==='number'&&q.target>0?Math.round((q.total||0)/q.target*100)+'%':'–'));t2.appendChild(r)});
+    const hw=el('div','hwrap');hw.appendChild(t2);box.appendChild(hw)}
+  $('sheet').hidden=false;x.focus();
+}
+function closePlayer(){$('sheet').hidden=true}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closePlayer()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closePlayer()});
+
+function renderPast(){
+  const box=$('pastC');if(!box)return;box.textContent='';
+  if(!S.history.length){box.appendChild(el('div','small','None yet. When a championship ends, save it to history from Championship settings above.'));return}
+  S.history.forEach(hh=>{const c=el('div','pc');const hd=el('div','hd');hd.appendChild(el('span','nm',String(hh.name||'Championship')));hd.appendChild(el('b',null,fmt(hh.total||0)));c.appendChild(hd);
+    const ps=Object.values(hh.players||{});const top=ps.slice().sort((a,b)=>(b.total||0)-(a.total||0))[0];
+    const met=ps.filter(q=>q.target>0&&(q.total||0)>=q.target).length;
+    c.appendChild(el('div','sub','Tier '+(hh.tier??'–')+' · '+ps.length+' members · '+met+' met their target'+(top?' · top: '+top.name+' ('+fmt(top.total||0)+')':'')));
+    box.appendChild(c)});
+}
+let ending=false;
+$('endChamp').addEventListener('click',()=>{
+  const box=$('endConfirm');box.textContent='';
+  const name=$('champName').value.trim();
+  if(!name){note('Give this championship a name first (e.g. "December 2026").');$('champName').focus();return}
+  note('');const c=el('div','confirm');
+  c.appendChild(el('span',null,'Save "'+name+'" to history, then clear all round scores, round names and dates for a fresh championship? Levels, members and archived members stay.'));
+  const y=el('button','btn danger','Save & start new');y.type='button';y.onclick=()=>endChampionship(name);
+  const n=el('button','btn ghost','Cancel');n.type='button';n.onclick=()=>{box.textContent=''};c.append(y,n);box.appendChild(c);
+});
+async function endChampionship(name){
+  if(!db||S.readOnly||ending)return;ending=true;const box=$('endConfirm');box.textContent='Saving…';
+  try{
+    const all=[...S.players.values()];const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).slice().sort((a,b)=>a-b);
+    const act=all.filter(p=>!p.archived);const tot=act.reduce((a,p)=>a+total(p),0);
+    const players={};all.forEach(p=>{if(!R.some(r=>rv(p,r)!=null))return;const g=league(p);
+      players[p.id]={name:p.name,level:p.level??null,league:g?g.name:null,r1:p.r1??null,r2:p.r2??null,r3:p.r3??null,r4:p.r4??null,total:total(p),target:g?4*cum(g,2):null,archived:!!p.archived}});
+    const rounds={};R.forEach(r=>{rounds['r'+r]={...(S.rounds[r]||{})}});
+    const id='c-'+Date.now().toString(36);
+    await db.doc('history/'+id).set({name,closedAt:new Date().toISOString(),total:tot,tier:tiers.filter(t=>tot>=t).length,tiers,rounds,players});
+    let i=0;for(const p of all){if(!R.some(r=>rv(p,r)!=null))continue;i++;box.textContent='Clearing scores… '+i;
+      await db.doc('players/'+p.id).update({r1:null,r2:null,r3:null,r4:null});p.r1=p.r2=p.r3=p.r4=null}
+    for(const r of R){await db.doc('rounds/r'+r).set({});S.rounds[r]={}}
+    S.cfg={...(S.cfg||{}),endsAt:null};await db.doc('config/championship').set({...S.cfg});
+    box.textContent='';$('champName').value='';note('"'+name+'" saved to history. Now enter the new tier thresholds, end date and round start dates.');
+  }catch(e){box.textContent='';note('Something went wrong while saving – nothing was lost; try again.')}
+  ending=false;renderAll();
+}
 
 /* bonus */
 let tdPick=2;
@@ -681,11 +808,11 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
 $('q').addEventListener('input',renderBoard);
 function renderAll(){
   const a=document.activeElement;const key=a&&a.dataset&&a.dataset.key;const typed=key?a.value:null;const sel=key?[a.selectionStart,a.selectionEnd]:null;
-  renderChamp();
+  renderChamp();renderRoster();
   if(S.tab==='board')renderBoard();
   if(S.tab==='scores')renderEntry();
   if(S.tab==='levels')renderLevels();
-  if(S.tab==='rounds')renderRounds();
+  if(S.tab==='rounds'){renderRounds();renderPast()}
   if(S.tab==='bonus')renderBonus();
   if(key){const n=document.querySelector('[data-key="'+key+'"]');if(n){n.value=typed;n.focus();try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
 }
@@ -708,6 +835,7 @@ renderAll();
     const m=new Map();s.docs.forEach(d=>{const v=d.data()||{};m.set(d.id,{id:d.id,...v})});
     S.players=m;if(!s.metadata.fromCache)clear();renderAll();
   },()=>{clear();note('The tracker data could not be loaded.')});
+  db.collection('history').onSnapshot(s=>{S.history=s.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>String(b.closedAt||'').localeCompare(String(a.closedAt||'')));if(S.tab==='rounds')renderPast()},()=>{});
   db.collection('rounds').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const n=+d.id.replace('r','');if(n)o[n]=d.data()||{}});S.rounds=o;if(!roundPicked){const c=currentRound();if(c&&c!==S.round){S.round=c;S.order=null}}renderAll()},()=>{});
   db.doc('config/championship').onSnapshot(d=>{S.cfg=d.exists?d.data():{};renderChamp();if(S.tab==='rounds')renderRounds()},()=>{});
 })();
