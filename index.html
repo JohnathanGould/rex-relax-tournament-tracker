@@ -592,7 +592,10 @@ function renderBoard(){
     R.forEach(r=>{const v=rv(p,r);if(v==null)return;const b=band(p,r);const c=el('span','chip'+(r===fr?' cur':'')+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
     if(fr>1&&(rv(p,fr)!=null||rv(p,fr-1)!=null)){const d=pts(p,fr)-pts(p,fr-1);const c=el('span','chip dl '+(d>=0?'up':'dn'),'vs R'+(fr-1)+' '+(d>=0?'▲ +':'▼ −')+fmt(Math.abs(d)));c.title='Round '+fr+' so far compared with all of Round '+(fr-1);ch.appendChild(c)}
     mid.appendChild(ch);if(TARGETS)mid.appendChild(reqBar(p));row.appendChild(mid);
-    {const rc=el('div','rcol');rc.appendChild(el('div','tot',t>0?fmt(t):'0'));const cv=rv(p,fr);const th=el('div','thisr',cv==='NQ'?'R'+fr+' NQ':'R'+fr+' +'+fmt(pts(p,fr)));th.style.color=RCOL[fr];th.title='Points this round (Round '+fr+')';rc.appendChild(th);row.appendChild(rc)}
+    {const rc=el('div','rcol');const cv=rv(p,fr);
+      if(byRound){const big=el('div','tot',cv==='NQ'?'NQ':fmt(pts(p,fr)));big.style.color=RCOL[fr];big.title='Round '+fr+' points';rc.appendChild(big);rc.appendChild(el('div','thisr','Total '+fmt(t))).style.color='var(--muted)'}
+      else{rc.appendChild(el('div','tot',t>0?fmt(t):'0'));const th=el('div','thisr',cv==='NQ'?'R'+fr+' NQ':'R'+fr+' +'+fmt(pts(p,fr)));th.style.color=RCOL[fr];th.title='Points this round (Round '+fr+')';rc.appendChild(th)}
+      row.appendChild(rc)}
     row.tabIndex=0;row.title='Tap for '+p.name+'\'s history';row.onclick=()=>openPlayer(p.id);row.onkeydown=e=>{if(e.key==='Enter')openPlayer(p.id)};
     box.appendChild(row);
   }
