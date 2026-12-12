@@ -432,21 +432,23 @@ function renderRoundCmp(){
 }
 function roundBar(p,mx,fr){const w=el('div','rbar');w.setAttribute('aria-hidden','true');R.forEach(r=>{const v=pts(p,r);if(!v)return;const s=el('i','s s'+r);s.style.width=(v/mx*100)+'%';s.title='Round '+r+': '+fmt(v);w.appendChild(s)});return w}
 /* 4-round requirement: by the end, as many points as 15 takedowns in every round (4 × the league's 15-takedown value). */
-/* a round that is still live doesn't count yet, so nobody shows as behind pace in the middle of a round */
-function roundsPlayed(){const all=list();return R.filter(r=>{const x=rState(r);return x==='done'||(!x&&all.some(p=>rv(p,r)!=null))}).length}
+/* rounds' worth of time gone: finished rounds count fully, a live round counts by how much of its 3 days has passed
+   (so pace is fair while the scores are updated day by day) */
+function roundsPlayed(){const all=list();let n=0;R.forEach(r=>{const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))n++;else if(x==='live')n+=Math.min(1,Math.max(0,(Date.now()-rStart(r))/RLEN))});return Math.round(n*100)/100}
+const nf=x=>Number.isInteger(x)?String(x):x.toFixed(1);
 function req(p){const g=league(p);if(!g)return null;const per=cum(g,2),need=4*per,t=total(p),n=roundsPlayed(),pace=n*per;
   return{need,per,t,pace,n,pct:t/need,st:t>=need?'met':t>=pace?'pace':'behind'}}
 const REQS=[{k:'met',t:'Met'},{k:'pace',t:'On pace'},{k:'behind',t:'Behind'},{k:'nolv',t:'No level'}];
 function reqBar(p){const q=req(p);const w=el('div','req '+(q?q.st:'unk'));
   if(!q){w.appendChild(el('div','rt',''));w.lastChild.appendChild(el('span',null,'Record level to see 4-round target'));return w}
   const b=el('div','rb');const f=el('div','rf');f.style.width=Math.min(100,q.pct*100)+'%';b.appendChild(f);
-  if(q.n>0&&q.n<4){const m=el('div','pace');m.style.left=(q.n/4*100)+'%';m.title='Where they should be after '+q.n+' round'+(q.n>1?'s':'');b.appendChild(m)}
+  if(q.n>0&&q.n<4){const m=el('div','pace');m.style.left=(q.n/4*100)+'%';m.title='Where they should be by now ('+nf(q.n)+' of 4 rounds of time gone)';b.appendChild(m)}
   w.appendChild(b);const t=el('div','rt');
   t.appendChild(el('span',null,fmt(q.t)+' / '+fmt(q.need)+' · '+Math.round(q.pct*100)+'%'));
-  t.appendChild(el('span','st',q.st==='met'?'✓ Target met':q.st==='pace'?'On pace ('+q.n+'/4 rounds)':'Behind · needs '+fmt(q.pace-q.t)+' to catch up'));
+  t.appendChild(el('span','st',q.st==='met'?'✓ Target met':q.st==='pace'?'On pace ('+nf(q.n)+'/4 rounds)':'Behind · needs '+fmt(q.pace-q.t)+' to catch up'));
   w.appendChild(t);
-  const cu=catchUp(league(p),q.need-q.t,4-q.n);
-  if(cu&&q.st!=='met'){const c2=el('div','rt');c2.appendChild(el('span',null,'Needs '+fmt(cu.per)+' per round × '+(4-q.n)+' left → '+cu.lvl+' each round'));w.appendChild(c2)}
+  const lf=Math.ceil(4-q.n-1e-9);const cu=catchUp(league(p),q.need-q.t,lf);
+  if(cu&&q.st!=='met'){const c2=el('div','rt');c2.appendChild(el('span',null,'Needs '+fmt(cu.per)+' per round × '+lf+' left → '+cu.lvl+' each round'));w.appendChild(c2)}
   w.title='4-round target = 4 × '+fmt(q.per)+' (15-takedown minimum score, '+league(p).name+' league)';return w}
 function lgChip(g){const c=el('span','lg L'+g.n,g.name+' league');c.title='League '+g.roman+' · level '+g.lvl;return c}
 function note(msg){const n=$('note');n.textContent=msg||'';n.style.display=msg?'block':'none'}
@@ -496,7 +498,7 @@ function renderAllianceReq(tot,tiers){
   R.forEach(r=>{const q=el('div','q'+(tot>=r*perRound?' hit':'')+(r===4?' end':''));q.style.left=r===4?'calc(100% - 2px)':(r*25)+'%';const kk=x=>x>=1e6?(x/1e6).toFixed(2).replace(/0$/,'')+'M':Math.round(x/1000)+'k';q.appendChild(el('span',null,'R'+r+' '+kk(r*perRound)));q.title='After round '+r+': '+fmt(r*perRound);bar.appendChild(q)});
   $('aFill').style.width=Math.min(100,tot/need*100)+'%';
   $('aLine').textContent='';$('aLine').append(el('b',null,fmt(tot)),' of '+fmt(need));
-  $('aSt').textContent=st==='met'?'✓ Target met':st==='pace'?'On pace after '+n+'/4':'Behind by '+fmt(pace-tot);
+  $('aSt').textContent=st==='met'?'✓ Target met':st==='pace'?'On pace after '+nf(n)+'/4':'Behind by '+fmt(pace-tot);
   const sub=$('aSub');sub.textContent='';
   sub.append('Needs ',el('b',null,fmt(perRound)),' per round');
   if(tiers&&tiers.length){const tt=tiers.filter(x=>need>=x).length;sub.append(' · hitting it reaches ',el('b',null,'Tier '+tt))}
@@ -507,7 +509,7 @@ function renderAllianceReq(tot,tiers){
   if(n>0){const pp=Math.round(tot/n*4);card('At current pace',fmt(pp),'Tier '+tierOf(pp))}
   else card('At current pace','—','no rounds yet');
   card('If all meet target',fmt(need),'Tier '+tierOf(need));
-  const left=4-n,goal=tiers.find(t=>t>Math.max(need,n>0?tot/n*4:0));
+  const left=Math.ceil(4-n-1e-9),goal=tiers.find(t=>t>Math.max(need,n>0?tot/n*4:0));
   if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/left);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),'per round × '+left+' left',true)}
   else if(goal&&tot<goal)card('Tier '+(tiers.indexOf(goal)+1),fmt(goal-tot),'still needed',true);
   else card('Next tier','—',tiers.length&&tot>=tiers[tiers.length-1]?'Top tier reached!':'—',true);
