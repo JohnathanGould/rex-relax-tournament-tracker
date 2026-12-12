@@ -211,7 +211,9 @@ body.notarget .tgtonly{display:none!important}
 .chip.cur{outline:1px solid var(--gold)}
 .chip.dl.up{color:#a7dc93;border-color:#3c5732;background:#16210f}
 .chip.dl.dn{color:#ffb7a3;border-color:#7a3320;background:#2a130c}
-.sortseg{margin-bottom:8px}
+.sortseg{margin-bottom:8px;align-items:center}
+.sortseg .lt{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:0 2px}
+.sortseg button.dead{opacity:.3;cursor:not-allowed}
 .sortseg button{font-size:17px;padding:7px 0}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
 </style>
@@ -412,8 +414,8 @@ function focusRound(){const c=currentRound();if(c)return c;const w=R.filter(r=>[
 /* all points scored in a round, including members who have since left (the game keeps them under Previous Members) */
 const roundTotal=r=>[...S.players.values()].reduce((a,p)=>a+pts(p,r),0);
 const RCOL=['','#5f8fb3','#f2c662','#6fd0c0','#b48be6'];
-function renderRoundCmp(){
-  const box=$('rcmp');const fr=focusRound();
+function renderRoundCmp(fr0){
+  const box=$('rcmp');const fr=fr0||focusRound();
   if(!S.players.size){box.style.display='none';return}
   box.style.display='block';box.textContent='';
   const rt=R.map(roundTotal),mx=Math.max(1,...rt),tot=allianceTotal();
@@ -561,8 +563,11 @@ setInterval(()=>{renderEnds();renderRoundStatus()},60000);
 function renderBoard(){
   const box=$('board');box.textContent='';
   const q=$('q').value.trim().toLowerCase();
-  const fr=focusRound();renderRoundCmp();const byRound=sortBy==='round';
-  {const sg=$('sortSeg');sg.textContent='';[['total','Rank by total'],['round','Rank by Round '+fr]].forEach(([k,t])=>{const b=el('button',sortBy===k?'on':'',t);b.type='button';b.onclick=()=>{sortBy=k;renderBoard()};sg.appendChild(b)})}
+  const roundOpen=r=>{const x=rState(r);return x==='done'||x==='live'||(!x&&[...S.players.values()].some(p=>rv(p,r)!=null))};
+  if(sortBy!=='total'&&!roundOpen(sortBy))sortBy='total';
+  const byRound=sortBy!=='total';const fr=byRound?sortBy:focusRound();renderRoundCmp(fr);
+  {const sg=$('sortSeg');sg.textContent='';sg.appendChild(el('span','lt','Rank by'));
+   [['total','Total']].concat(R.map(r=>[r,'R'+r])).forEach(([k,t])=>{const dead=k!=='total'&&!roundOpen(k);const b=el('button',(sortBy===k?'on':'')+(dead?' dead':''),t);b.type='button';b.disabled=dead;b.title=dead?'Round '+k+' has not started yet':k==='total'?'Rank by tournament total':'Rank by Round '+k+' points';b.onclick=()=>{sortBy=k;renderBoard()};sg.appendChild(b)})}
   const lg=$('legend');lg.textContent='';lg.appendChild(el('span','lt','R'+fr+' takedowns:'));
   const rl=$('reqLegend');rl.textContent='';rl.appendChild(el('span','lt','4-round target:'));
   REQS.forEach(b=>{const n=list().filter(p=>{const q=req(p);return b.k==='nolv'?!q:q&&q.st===b.k}).length;if(b.k==='nolv'&&!n)return;
