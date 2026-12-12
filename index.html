@@ -174,6 +174,7 @@ button,input{font:inherit;color:inherit}
 .tot{font-family:"Bebas Neue";font-size:24px;color:var(--gold2);text-align:right}
 .row.top1{border-color:#8a6a1f;background:linear-gradient(90deg,#2d2511,var(--panel) 60%)}
 .row.prev{border-style:dashed;opacity:.85}
+body.notarget .tgtonly{display:none!important}
 .top5{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .top5 .lt{font:700 12px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .t5{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #2a2e22}
@@ -221,7 +222,7 @@ button,input{font:inherit;color:inherit}
   <textarea class="copyout" id="copyOut" readonly aria-label="Results text"></textarea>
   <div class="roster" id="rosterB"></div>
   <div class="seg sortseg" id="sortSeg"></div>
-  <div class="legend rfilt" id="reqLegend"></div>
+  <div class="legend rfilt tgtonly" id="reqLegend"></div>
   <div class="legend" id="legend"></div>
   <div id="board"></div>
 </section>
@@ -325,7 +326,7 @@ button,input{font:inherit;color:inherit}
   <table class="btable" id="battleT"></table>
   <div class="small">Base points × league multiplier. Wins and 3-takedown battles aren't on the chart, so they're not shown.</div>
   <div class="small">League comes from each player's level. Players count here once their level is recorded on the Levels tab.</div>
-  <div class="small"><b>4-round target:</b> by the end of the championship each member should have the 15-takedown minimum score for every round: 4 × their league's 15 TD minimum — Beginner 6,280 · Trainer 9,420 · Veteran 12,560 · Specialist 15,700 · Expert 18,840. The bar on the Board shows progress; the white tick marks where they should be after the rounds played so far.</div>
+  <div class="small tgtonly"><b>4-round target:</b> by the end of the championship each member should have the 15-takedown minimum score for every round: 4 × their league's 15 TD minimum — Beginner 6,280 · Trainer 9,420 · Veteran 12,560 · Specialist 15,700 · Expert 18,840. The bar on the Board shows progress; the white tick marks where they should be after the rounds played so far.</div>
   <div class="small"><b>Takedown colors</b> on the Board, Scores and Rounds tabs compare a player's round points with the minimum scores for their league (Specialist: 5 TD = 810, 10 TD = 2,120, 15 TD = 3,925): <span class="chip b-lt5">&lt;5</span> under the 5 TD minimum · <span class="chip b-5">5</span> · <span class="chip b-10">10</span> · <span class="chip b-15">15</span> reached that minimum · <span class="chip b-15p">15+</span> beyond the 15 TD minimum by at least another 5-takedown reward (Specialist: 4,675+) · <span class="chip b-unk">?</span> level not recorded.</div>
   <div class="proj">
     <h3>Bonus calculator</h3>
@@ -403,6 +404,8 @@ const BANDS=[{k:'lt5',t:'<5'},{k:'5',t:'5'},{k:'10',t:'10'},{k:'15',t:'15'},{k:'
 function band(p,r){const v=rv(p,r);if(v==='NQ')return{k:'nq',t:'NQ'};if(typeof v!=='number')return null;const g=league(p);if(!g)return{k:'unk',t:'?'};
   const c5=cum(g,0),c10=cum(g,1),c15=cum(g,2);return v<c5?BANDS[0]:v<c10?BANDS[1]:v<c15?BANDS[2]:v<c15+g.b[0]?BANDS[3]:BANDS[4]}
 function bandTag(b){return el('span','chip b-'+b.k,b.t==='NQ'||b.t==='?'?b.t:b.t+' TD')}
+/* No targets are set for this tournament. Flip to true to bring back the per-member and alliance 4-round targets. */
+const TARGETS=false;if(!TARGETS)document.body.classList.add('notarget');
 let bandFilter=null,reqFilter=null,sortBy='total';
 /* the round being looked at: the live one, else the latest finished, else the latest with scores */
 function focusRound(){const c=currentRound();if(c)return c;const w=R.filter(r=>[...S.players.values()].some(p=>rv(p,r)!=null));return w.length?w[w.length-1]:1}
@@ -498,6 +501,7 @@ function renderAllianceReq(tot,tiers){
   const box=$('aReq');const all=list();const counted=all.filter(p=>league(p));
   if(!counted.length){box.style.display='none';return}
   box.style.display='block';
+  box.querySelectorAll('.hd,#aBar,.meta').forEach(e=>{e.style.display=TARGETS?'':'none'});
   const perRound=counted.reduce((a,p)=>a+cum(league(p),2),0),need=4*perRound,n=roundsPlayed(),pace=n*perRound;
   const st=tot>=need?'met':tot>=pace?'pace':'behind';
   box.className='areq '+st;
@@ -516,8 +520,8 @@ function renderAllianceReq(tot,tiers){
   const card=(lbl,v,t,hi)=>{const c=el('div','stat'+(hi?' hi':''));c.append(el('div','lbl',lbl),el('div','v',v),el('div','t',t));P.appendChild(c)};
   if(n>0){const pp=Math.round(tot/n*4);card('At current pace',fmt(pp),'Tier '+tierOf(pp))}
   else card('At current pace','—','no rounds yet');
-  card('If all meet target',fmt(need),'Tier '+tierOf(need));
-  const left=Math.ceil(4-n-1e-9),goal=tiers.find(t=>t>Math.max(need,n>0?tot/n*4:0));
+  if(TARGETS)card('If all meet target',fmt(need),'Tier '+tierOf(need));
+  const left=Math.ceil(4-n-1e-9),goal=tiers.find(t=>t>Math.max(TARGETS?need:0,n>0?tot/n*4:0));
   if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/left);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),'per round × '+left+' left',true)}
   else if(goal&&tot<goal)card('Tier '+(tiers.indexOf(goal)+1),fmt(goal-tot),'still needed',true);
   else card('Next tier','—',tiers.length&&tot>=tiers[tiers.length-1]?'Top tier reached!':'—',true);
@@ -582,7 +586,7 @@ function renderBoard(){
     const ch=el('div','chips');
     R.forEach(r=>{const v=rv(p,r);if(v==null)return;const b=band(p,r);const c=el('span','chip'+(r===fr?' cur':'')+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
     if(fr>1&&(rv(p,fr)!=null||rv(p,fr-1)!=null)){const d=pts(p,fr)-pts(p,fr-1);const c=el('span','chip dl '+(d>=0?'up':'dn'),'vs R'+(fr-1)+' '+(d>=0?'▲ +':'▼ −')+fmt(Math.abs(d)));c.title='Round '+fr+' so far compared with all of Round '+(fr-1);ch.appendChild(c)}
-    mid.appendChild(ch);mid.appendChild(reqBar(p));row.appendChild(mid);
+    mid.appendChild(ch);if(TARGETS)mid.appendChild(reqBar(p));row.appendChild(mid);
     {const rc=el('div','rcol');rc.appendChild(el('div','tot',t>0?fmt(t):'0'));const cv=rv(p,fr);const th=el('div','thisr',cv==='NQ'?'R'+fr+' NQ':'R'+fr+' +'+fmt(pts(p,fr)));th.style.color=RCOL[fr];th.title='Points this round (Round '+fr+')';rc.appendChild(th);row.appendChild(rc)}
     row.tabIndex=0;row.title='Tap for '+p.name+'\'s history';row.onclick=()=>openPlayer(p.id);row.onkeydown=e=>{if(e.key==='Enter')openPlayer(p.id)};
     box.appendChild(row);
@@ -725,10 +729,10 @@ function resultsText(){
   let rank=0,prev=null;
   all.forEach((p,i)=>{const t=total(p);if(t!==prev){rank=i+1;prev=t}
     const rs=played.map(r=>{const v=rv(p,r),b=band(p,r);return 'R'+r+' '+(v==='NQ'?'NQ':v==null?'–':fmt(v)+(b&&b.k!=='unk'?' ('+b.t+')':''))}).join(' | ');
-    const q=req(p);const tg=q?' · target '+Math.round(q.pct*100)+'% '+(q.st==='met'?'✅':q.st==='pace'?'🟡':'🔴'):'';
+    const q=TARGETS?req(p):null;const tg=q?' · target '+Math.round(q.pct*100)+'% '+(q.st==='met'?'✅':q.st==='pace'?'🟡':'🔴'):'';
     L.push((t>0?rank+'.':'–')+' '+p.name+(typeof p.level==='number'?' (Lv '+p.level+')':'')+' – '+fmt(t)+tg+(rs?'  ['+rs+']':''))});
   {const pm=prevMembers();if(pm.length)L.push('– Previous Members ('+pm.map(p=>p.name).join(', ')+') – '+fmt(prevTotal()))}
-  L.push('','Target = 15-takedown minimum score × 4 rounds for your league. ✅ met · 🟡 on pace · 🔴 behind','(n) = takedown band from round points');
+  L.push('',...(TARGETS?['Target = 15-takedown minimum score × 4 rounds for your league. ✅ met · 🟡 on pace · 🔴 behind']:[]),'(n) = takedown band from round points');
   return L.join('\n');
 }
 $('copyBtn').addEventListener('click',()=>{const t=resultsText();const o=$('copyOut');o.value=t;
@@ -751,7 +755,7 @@ function openPlayer(id){
     tr.appendChild(el('td',null,v==='NQ'?'NQ':v==null?'–':fmt(v)));const b=band(p,r);const td=el('td');if(b&&b.k!=='nq')td.appendChild(bandTag(b));tr.appendChild(td);tb.appendChild(tr)});
   const tr=el('tr');tr.appendChild(el('td',null,'Total'));const tt=el('td',null,fmt(total(p)));tt.style.fontWeight='700';tr.appendChild(tt);tr.appendChild(el('td'));tb.appendChild(tr);
   box.appendChild(tb);
-  if(!p.archived)box.appendChild(reqBar(p));
+  if(!p.archived&&TARGETS)box.appendChild(reqBar(p));
   box.appendChild(el('div','bsec','Past championships'));
   const past=S.history.filter(hh=>hh.players&&hh.players[id]);
   if(!past.length)box.appendChild(el('div','small','No past championships saved for '+p.name+' yet.'));
@@ -772,7 +776,7 @@ function renderPast(){
   S.history.forEach(hh=>{const c=el('div','pc');const hd=el('div','hd');hd.appendChild(el('span','nm',String(hh.name||'Championship')));hd.appendChild(el('b',null,fmt(hh.total||0)));c.appendChild(hd);
     const ps=Object.values(hh.players||{});const top=ps.slice().sort((a,b)=>(b.total||0)-(a.total||0))[0];
     const met=ps.filter(q=>q.target>0&&(q.total||0)>=q.target).length;
-    c.appendChild(el('div','sub','Tier '+(hh.tier??'–')+' · '+ps.length+' members · '+met+' met their target'+(top?' · top: '+top.name+' ('+fmt(top.total||0)+')':'')));
+    c.appendChild(el('div','sub','Tier '+(hh.tier??'–')+' · '+ps.length+' members'+(TARGETS?' · '+met+' met their target':'')+(top?' · top: '+top.name+' ('+fmt(top.total||0)+')':'')));
     box.appendChild(c)});
 }
 let ending=false;
@@ -810,8 +814,8 @@ function renderBonus(){
   const all=list();
   const by=LEAGUES.map(g=>all.filter(p=>league(p)===g));
   const t=$('btable');t.textContent='';
-  const hr=el('tr');['League','5 TD','10 TD','15 TD','4 rounds'].forEach(h=>hr.appendChild(el('th',null,h)));t.appendChild(hr);
-  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Lv '+g.lvl+' · '+by[i].length));tr.appendChild(c);g.ms.forEach((v,j)=>{const td=el('td','n',fmt(v));td.appendChild(el('span','cnt','+'+fmt(g.b[j])+' reward'));tr.appendChild(td)});const tt=el('td','n',fmt(4*cum(g,2)));tt.style.color='var(--gold2)';tr.appendChild(tt);t.appendChild(tr)});
+  const hr=el('tr');['League','5 TD','10 TD','15 TD'].concat(TARGETS?['4 rounds']:[]).forEach(h=>hr.appendChild(el('th',null,h)));t.appendChild(hr);
+  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Lv '+g.lvl+' · '+by[i].length));tr.appendChild(c);g.ms.forEach((v,j)=>{const td=el('td','n',fmt(v));td.appendChild(el('span','cnt','+'+fmt(g.b[j])+' reward'));tr.appendChild(td)});if(TARGETS){const tt=el('td','n',fmt(4*cum(g,2)));tt.style.color='var(--gold2)';tr.appendChild(tt)}t.appendChild(tr)});
   const bt=$('battleT');bt.textContent='';const bh=el('tr');['League','×'].concat(BATTLE.map(b=>b.t)).forEach(h=>bh.appendChild(el('th',null,h)));bt.appendChild(bh);
   LEAGUES.forEach(g=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));tr.appendChild(c);tr.appendChild(el('td','n','×'+g.x));BATTLE.forEach(b=>tr.appendChild(el('td','n',fmt(b.p*g.x))));bt.appendChild(tr)});
   const seg=$('tdSeg');seg.textContent='';
@@ -833,7 +837,7 @@ function renderBonus(){
   const bl=$('blist');bl.textContent='';
   LEAGUES.slice().reverse().forEach(gg=>{const ps=by[gg.n-1].sort((a,b)=>b.level-a.level||String(a.name).localeCompare(String(b.name)));if(!ps.length)return;
     ps.forEach(p=>{const row=el('div','row');row.style.gridTemplateColumns='1fr auto';const m=el('div');const nm=el('div','nm',String(p.name));nm.appendChild(el('span','lv','LV '+p.level));nm.appendChild(lgChip(gg));m.appendChild(nm);
-      m.appendChild(el('div','sub',TD.map((n,i)=>n+' TD: '+fmt(cum(gg,i))).join('  ·  ')+'  ·  target '+fmt(4*cum(gg,2))));row.appendChild(m);row.appendChild(el('div','tot',fmt(cum(gg,2))));bl.appendChild(row)})});
+      m.appendChild(el('div','sub',TD.map((n,i)=>n+' TD: '+fmt(cum(gg,i))).join('  ·  ')+(TARGETS?'  ·  target '+fmt(4*cum(gg,2)):'')));row.appendChild(m);row.appendChild(el('div','tot',fmt(cum(gg,2))));bl.appendChild(row)})});
   if(!bl.childNodes.length)bl.appendChild(el('div','empty','No levels recorded yet.'));
 }
 
