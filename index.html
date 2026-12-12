@@ -174,6 +174,14 @@ button,input{font:inherit;color:inherit}
 .tot{font-family:"Bebas Neue";font-size:24px;color:var(--gold2);text-align:right}
 .row.top1{border-color:#8a6a1f;background:linear-gradient(90deg,#2d2511,var(--panel) 60%)}
 .row.prev{border-style:dashed;opacity:.85}
+.top5{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.top5 .lt{font:700 12px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.t5{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #2a2e22}
+.t5:last-child{border-bottom:0}
+.t5 .n{font-family:"Bebas Neue";font-size:20px;width:22px;text-align:center;color:var(--muted)}
+.t5 .n.m1{color:#f6c94a}.t5 .n.m2{color:#cfd6dc}.t5 .n.m3{color:#e08a4f}
+.t5 .who{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t5 b{font-family:"Bebas Neue";font-size:20px;color:var(--gold2);font-weight:400}
 .rcmp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .rcmp h3{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
 .rcbars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;height:120px}
@@ -860,6 +868,12 @@ function renderRounds(){
      ['Top player',top?String(top.name):'—'],['Top score',top?fmt(rv(top,r)):'—'],['Average',scored.length?fmt(Math.round(sum/scored.length)):'—']]
      .forEach(([l,v])=>{const s=el('div','stat');s.append(el('div','lbl',l),el('div','v',v));st.appendChild(s)});
     c.appendChild(st);
+    if(scored.length){const tp=el('div','top5');tp.appendChild(el('div','lt','Top 5 this round'));
+      const sorted=scored.slice().sort((a,b)=>rv(b,r)-rv(a,r)||String(a.name).localeCompare(String(b.name)));let rk=0,pv=null;
+      sorted.forEach((p,i)=>{const v=rv(p,r);if(v!==pv){rk=i+1;pv=v}if(rk>5)return;const b=band(p,r);
+        const li=el('div','t5');li.appendChild(el('span','n'+(rk<=3?' m'+rk:''),String(rk)));li.appendChild(el('span','who',String(p.name)));
+        if(b&&b.k!=='unk')li.appendChild(el('span','chip b-'+b.k,b.t+' TD'));li.appendChild(el('b',null,fmt(v)));tp.appendChild(li)});
+      c.appendChild(tp)}
     if(scored.length){const bl=el('div','legend');bl.style.margin='8px 0 0';bl.appendChild(el('span','lt','Takedowns:'));
       BANDS.concat([{k:'unk',t:'?'}]).forEach(b=>{const n=all.filter(p=>{const x=band(p,r);return x&&x.k===b.k}).length;if(!n&&b.k==='unk')return;bl.appendChild(el('span','chip b-'+b.k,b.t+': '+n))});c.appendChild(bl)}
     box.appendChild(c);
