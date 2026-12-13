@@ -72,7 +72,8 @@ button,input{font:inherit;color:inherit}
 .rstat b{color:var(--text);font-weight:600}
 .live{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;box-shadow:0 0 0 3px rgba(109,187,88,.25);animation:pulse 1.6s infinite}
 @keyframes pulse{50%{box-shadow:0 0 0 6px rgba(109,187,88,0)}}
-.snap .tabs{grid-template-columns:repeat(3,1fr)}
+.snap .tabs{grid-template-columns:repeat(4,1fr)}
+.snap .dedit,.snap .dx{display:none!important}
 .snap [data-tab=scores],.snap [data-tab=levels],.snap .settings,.snap .rfields,.snap #copyBox{display:none!important}
 .snapinfo{display:none;margin-top:10px;font-size:12px;color:var(--muted);text-align:center}
 .snap .snapinfo{display:block}
@@ -101,7 +102,7 @@ button,input{font:inherit;color:inherit}
 </section>
 
 <style>
-.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:14px -12px 12px;padding:8px 12px;background:rgba(13,16,12,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:14px -12px 12px;padding:8px 12px;background:rgba(13,16,12,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 .tabs button{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:9px 2px;font-family:"Barlow Condensed";font-weight:700;text-transform:uppercase;letter-spacing:.05em;font-size:14px;color:var(--muted);cursor:pointer}
 .tabs button[aria-selected=true]{background:linear-gradient(180deg,#f2c662,#c98a26);color:#1b1407;border-color:#f2c662}
 </style>
@@ -111,6 +112,7 @@ button,input{font:inherit;color:inherit}
   <button role="tab" data-tab="levels" aria-selected="false">Levels</button>
   <button role="tab" data-tab="bonus" aria-selected="false">Bonus</button>
   <button role="tab" data-tab="rounds" aria-selected="false">Rounds</button>
+  <button role="tab" data-tab="dinos" aria-selected="false">Dinos</button>
 </nav>
 
 <style>
@@ -175,6 +177,28 @@ button,input{font:inherit;color:inherit}
 .row.top1{border-color:#8a6a1f;background:linear-gradient(90deg,#2d2511,var(--panel) 60%)}
 .row.prev{border-style:dashed;opacity:.85}
 body.notarget .tgtonly{display:none!important}
+.dcard .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
+.dcard .dh b{font-family:"Bebas Neue";font-weight:400;font-size:24px;color:var(--gold2);letter-spacing:.02em}
+.dchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
+.dchips .chip{display:inline-flex;align-items:center;gap:5px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.dcmp{font-size:13px;color:var(--muted);margin:4px 0}
+.dcmp b{color:var(--text)}
+.dgrp{margin-top:9px}
+.dgt{font:700 13px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px;margin-bottom:4px;color:var(--text)}
+.dps{display:flex;flex-wrap:wrap;gap:4px}
+.dp{font:600 13px "Barlow Condensed";padding:2px 7px;border-radius:5px;background:#12150f;border:1px solid #2c2f24;border-left-width:4px;display:inline-flex;align-items:center;gap:4px}
+.dp.new{outline:1px solid var(--gold)}
+.dp .dx{border:0;background:none;color:var(--muted);font-size:14px;line-height:1;padding:0 0 0 2px;cursor:pointer}
+.dmix{width:100%;border-collapse:collapse;font-size:14px}
+.dmix th,.dmix td{padding:4px 6px;text-align:right;border-bottom:1px solid #22261b}
+.dmix th:first-child,.dmix td:first-child{text-align:left}
+.dmix th{font:700 12px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.dedit{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.dedit summary{cursor:pointer;font:700 13px "Barlow Condensed";letter-spacing:.06em;text-transform:uppercase;color:var(--gold2)}
+.dedit select,.dedit textarea{width:100%;margin-top:6px;background:#12150f;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
+.dedit textarea{min-height:90px}
+.dedit button.add{margin-top:6px;width:100%;min-height:42px}
 .top5{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .top5 .lt{font:700 12px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
 .t5{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px dashed #2a2e22}
@@ -356,6 +380,9 @@ body.notarget .tgtonly{display:none!important}
   </div>
   <div class="bsec">Past championships</div>
   <div id="pastC"></div>
+</section>
+<section class="panel" id="p-dinos" role="tabpanel">
+  <div id="dinos"></div>
 </section>
 
 </div>
@@ -910,6 +937,60 @@ $('tiersIn').addEventListener('change',()=>{
 $('endsIn').addEventListener('change',()=>{const d=new Date($('endsIn').value);if(isNaN(d))return;S.cfg={...(S.cfg||{}),endsAt:d.toISOString()};saveCfg();renderChamp()});
 function saveCfg(){if(!db||S.readOnly)return;const path='config/championship';queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set({...S.cfg})).catch(()=>note('Could not save settings.'))}
 
+
+/* ---- Dinos: which creatures were eligible in each round, to spot patterns ---- */
+const RKEYS=['white','green','pink','gold','blue','grey','locked'];
+const RCLR={white:'#e8eef5',green:'#3fb86a',pink:'#e0457b',gold:'#e1b53c',blue:'#3d8bd8',grey:'#8e99a6',locked:'#59626d'};
+const RDEF={gold:'Legendary',blue:'Rare',grey:'Common',pink:'Pink frame',green:'Green frame',white:'White frame',locked:'Not owned (DNA needed)'};
+S.dinos={};S.rar={};let dinoOpen=null;
+const rname=k=>(S.rar&&S.rar[k])||RDEF[k]||k;
+const dkey=n=>String(n).toLowerCase().replace(/\s+/g,' ').trim();
+const dinoList=r=>{const d=S.dinos[r];return d&&Array.isArray(d.list)?d.list:[]};
+function saveDinos(r){if(!db||S.readOnly)return;const path='creatures/r'+r;const d=S.dinos[r]||{};queue[path]=(queue[path]||Promise.resolve()).then(()=>db.doc(path).set({...d})).catch(()=>note('Could not save the creature list.'))}
+function renderDinos(){
+  const box=$('dinos');box.textContent='';
+  const have=R.filter(r=>dinoList(r).length);
+  const intro=el('div','small','Creatures eligible in each tournament round, grouped by card frame colour. ★ marks a creature that was not in the round before.');intro.style.marginBottom='10px';box.appendChild(intro);
+  if(have.length){
+    const c=el('div','pc');c.appendChild(el('div','dh')).appendChild(el('b',null,'Mix by round'));
+    const t=el('table','dmix');const hr=el('tr');hr.appendChild(el('th',null,'Type'));have.forEach(r=>hr.appendChild(el('th',null,'R'+r)));t.appendChild(hr);
+    RKEYS.filter(k=>have.some(r=>dinoList(r).some(x=>x.k===k))).forEach(k=>{const tr=el('tr');const td=el('td');const dt=el('span','dot');dt.style.background=RCLR[k];dt.style.marginRight='6px';td.append(dt,rname(k));tr.appendChild(td);have.forEach(r=>tr.appendChild(el('td',null,String(dinoList(r).filter(x=>x.k===k).length))));t.appendChild(tr)});
+    const tr=el('tr');tr.appendChild(el('td',null,'Total'));have.forEach(r=>tr.appendChild(el('td',null,String(dinoList(r).length))));tr.style.fontWeight='700';t.appendChild(tr);
+    c.appendChild(t);
+    if(have.length>1){const all=have.map(r=>new Set(dinoList(r).map(x=>dkey(x.n))));const common=dinoList(have[0]).filter(x=>all.every(st=>st.has(dkey(x.n))));
+      const m=el('div','dcmp');m.append(el('b',null,common.length+' creature'+(common.length===1?'':'s')),' appeared in every recorded round'+(common.length?': '+common.map(x=>x.n).join(', '):''));c.appendChild(m)}
+    box.appendChild(c)}
+  R.forEach(r=>{
+    const d=S.dinos[r]||{},L=dinoList(r);const c=el('div','pc dcard');
+    const h=el('div','dh');h.appendChild(el('b',null,'Round '+r));h.appendChild(el('span','small',L.length?L.length+' creatures':''));c.appendChild(h);
+    const st=rStart(r);if(st){const w=el('div','small',dfmt(st).replace(/,? \d+:\d+.*$/,''));c.appendChild(w)}
+    const prev=r>1?dinoList(r-1):[];const pset=new Set(prev.map(x=>dkey(x.n)));
+    if(!L.length){c.appendChild(el('div','small',d.note||'Not recorded yet.'))}
+    else{
+      const ch=el('div','dchips');RKEYS.filter(k=>L.some(x=>x.k===k)).forEach(k=>{const n=L.filter(x=>x.k===k).length;const sp=el('span','chip');const dt=el('i','dot');dt.style.background=RCLR[k];sp.append(dt,rname(k)+' '+n);ch.appendChild(sp)});c.appendChild(ch);
+      if(d.note)c.appendChild(el('div','small',d.note));
+      if(prev.length){const cur=new Set(L.map(x=>dkey(x.n)));const rep=L.filter(x=>pset.has(dkey(x.n))).length;const gone=prev.filter(x=>!cur.has(dkey(x.n)));
+        const m=el('div','dcmp');m.append('vs Round '+(r-1)+': ',el('b',null,rep+' returning'),' · ',el('b',null,(L.length-rep)+' new ★'),' · ',el('b',null,gone.length+' not back'));c.appendChild(m);
+        if(gone.length){const g=el('div','dcmp','Not back: '+gone.map(x=>x.n).join(', '));c.appendChild(g)}}
+      RKEYS.forEach(k=>{const items=L.filter(x=>x.k===k).sort((a,b)=>a.n.localeCompare(b.n));if(!items.length)return;
+        const g=el('div','dgrp');const t=el('div','dgt');const dt=el('i','dot');dt.style.background=RCLR[k];t.append(dt,rname(k)+' · '+items.length);g.appendChild(t);
+        const ps=el('div','dps');items.forEach(x=>{const isNew=prev.length&&!pset.has(dkey(x.n));const p=el('span','dp'+(isNew?' new':''));p.style.borderLeftColor=RCLR[k];p.append((isNew?'★ ':'')+x.n);
+          if(!S.readOnly){const b=el('button','dx','×');b.type='button';b.title='Remove '+x.n;b.onclick=()=>{d.list=L.filter(y=>y!==x);S.dinos[r]=d;saveDinos(r);renderDinos()};p.appendChild(b)}ps.appendChild(p)});
+        g.appendChild(ps);c.appendChild(g)})}
+    if(!S.readOnly){
+      const det=el('details','dedit');det.open=dinoOpen===r;det.addEventListener('toggle',()=>{if(det.open)dinoOpen=r;else if(dinoOpen===r)dinoOpen=null});
+      det.appendChild(el('summary',null,L.length?'Add or change creatures':'Add creatures for Round '+r));
+      const sel=el('select');RKEYS.forEach(k=>{const o=el('option',null,rname(k));o.value=k;sel.appendChild(o)});det.appendChild(sel);
+      const ta=el('textarea');ta.placeholder='Creature names, separated by commas or new lines';det.appendChild(ta);
+      const b=el('button','btn add','Add to Round '+r);b.type='button';b.onclick=()=>{
+        const names=ta.value.split(/[\n,;]+/).map(x=>x.trim().replace(/\s+/g,' ')).filter(Boolean);if(!names.length)return;
+        const dd=S.dinos[r]=S.dinos[r]||{};const list=dd.list=dd.list||[];
+        names.forEach(n=>{const i=list.findIndex(x=>dkey(x.n)===dkey(n));if(i>=0)list[i].k=sel.value;else list.push({n,k:sel.value})});
+        dd.savedAt=new Date().toISOString();dinoOpen=r;saveDinos(r);renderDinos()};
+      det.appendChild(b);c.appendChild(det)}
+    box.appendChild(c)});
+}
+
 /* tabs & render */
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
   S.tab=b.dataset.tab;S.order=null;pendingDel=null;
@@ -926,6 +1007,7 @@ function renderAll(){
   if(S.tab==='levels')renderLevels();
   if(S.tab==='rounds'){renderRounds();renderPast()}
   if(S.tab==='bonus')renderBonus();
+  if(S.tab==='dinos')renderDinos();
   if(key){const n=document.querySelector('[data-key="'+key+'"]');if(n){n.value=typed;n.focus();try{n.setSelectionRange(sel[0],sel[1])}catch(e){}}}
 }
 renderAll();
@@ -949,6 +1031,8 @@ renderAll();
   },()=>{clear();note('The tracker data could not be loaded.')});
   db.collection('history').onSnapshot(s=>{S.history=s.docs.map(d=>({id:d.id,...(d.data()||{})})).sort((a,b)=>String(b.closedAt||'').localeCompare(String(a.closedAt||'')));if(S.tab==='rounds')renderPast()},()=>{});
   db.collection('rounds').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const n=+d.id.replace('r','');if(n)o[n]=d.data()||{}});S.rounds=o;if(!roundPicked){const c=currentRound();if(c&&c!==S.round){S.round=c;S.order=null}}renderAll()},()=>{});
+  db.collection('creatures').onSnapshot(s=>{const o={};s.docs.forEach(d=>{const n=+d.id.replace('r','');if(n)o[n]=d.data()||{}});S.dinos=o;if(S.tab==='dinos')renderDinos()},()=>{});
+  db.doc('config/rarities').onSnapshot(d=>{S.rar=d.exists?(d.data()||{}):{};if(S.tab==='dinos')renderDinos()},()=>{});
   db.doc('config/championship').onSnapshot(d=>{S.cfg=d.exists?d.data():{};renderChamp();if(S.tab==='rounds')renderRounds()},()=>{});
 })();
 </script>
