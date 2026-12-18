@@ -179,6 +179,11 @@ button,input{font:inherit;color:inherit}
 body.notarget .tgtonly{display:none!important}
 .dcard .dh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}
 .dcard .dh b{font-family:"Bebas Neue";font-weight:400;font-size:24px;color:var(--gold2);letter-spacing:.02em}
+.dtitle{font:700 15px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;color:var(--text);margin:2px 0 4px}
+.drules{margin:6px 0 4px;padding-left:18px;font-size:13px;color:var(--muted)}
+.drules li{margin:2px 0}
+.drules b{color:var(--text)}
+.dedit input.txt2{width:100%;margin-top:6px;background:#12150f;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}
 .dchips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}
 .dchips .chip{display:inline-flex;align-items:center;gap:5px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
@@ -964,6 +969,8 @@ function renderDinos(){
     const d=S.dinos[r]||{},L=dinoList(r);const c=el('div','pc dcard');
     const h=el('div','dh');h.appendChild(el('b',null,'Round '+r));h.appendChild(el('span','small',L.length?L.length+' creatures':''));c.appendChild(h);
     const st=rStart(r);if(st){const w=el('div','small',dfmt(st).replace(/,? \d+:\d+.*$/,''));c.appendChild(w)}
+    if(d.title)c.appendChild(el('div','dtitle',d.title));
+    if(Array.isArray(d.rules)&&d.rules.length){const ul=el('ul','drules');d.rules.forEach(t=>{const li=el('li');const i=String(t).indexOf(':');if(i>0&&i<40){li.append(el('b',null,String(t).slice(0,i+1)),String(t).slice(i+1))}else li.textContent=String(t);ul.appendChild(li)});c.appendChild(ul)}
     const prev=r>1?dinoList(r-1):[];const pset=new Set(prev.map(x=>dkey(x.n)));
     if(!L.length){c.appendChild(el('div','small',d.note||'Not recorded yet.'))}
     else{
@@ -979,7 +986,11 @@ function renderDinos(){
         g.appendChild(ps);c.appendChild(g)})}
     if(!S.readOnly){
       const det=el('details','dedit');det.open=dinoOpen===r;det.addEventListener('toggle',()=>{if(det.open)dinoOpen=r;else if(dinoOpen===r)dinoOpen=null});
-      det.appendChild(el('summary',null,L.length?'Add or change creatures':'Add creatures for Round '+r));
+      det.appendChild(el('summary',null,L.length?'Add or change creatures, rules':'Add creatures or rules for Round '+r));
+      const ti=el('input','txt2');ti.placeholder='Tournament name';ti.value=d.title||'';det.appendChild(ti);
+      const ru=el('textarea');ru.placeholder='Round rules, one per line (Label: text)';ru.value=(d.rules||[]).join('\n');det.appendChild(ru);
+      const sb=el('button','btn add','Save name and rules');sb.type='button';sb.onclick=()=>{const dd=S.dinos[r]=S.dinos[r]||{};dd.title=ti.value.trim();dd.rules=ru.value.split('\n').map(x=>x.trim()).filter(Boolean);dinoOpen=r;saveDinos(r);renderDinos()};det.appendChild(sb);
+      det.appendChild(el('div','small','Add creatures:'));
       const sel=el('select');RKEYS.forEach(k=>{const o=el('option',null,rname(k));o.value=k;sel.appendChild(o)});det.appendChild(sel);
       const ta=el('textarea');ta.placeholder='Creature names, separated by commas or new lines';det.appendChild(ta);
       const b=el('button','btn add','Add to Round '+r);b.type='button';b.onclick=()=>{
