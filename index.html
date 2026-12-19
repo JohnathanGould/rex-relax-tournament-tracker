@@ -480,6 +480,11 @@ function roundBar(p,mx,fr){const w=el('div','rbar');w.setAttribute('aria-hidden'
 /* rounds' worth of time gone: finished rounds count fully, a live round counts by how much of its 3 days has passed
    (so pace is fair while the scores are updated day by day) */
 function roundsPlayed(){const all=list();let n=0;R.forEach(r=>{const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))n++;else if(x==='live')n+=Math.min(1,Math.max(0,(Date.now()-rStart(r))/RLEN))});return Math.round(n*100)/100}
+function rMult(r){const m=(S.rounds[r]||{}).mult;return m>1?m:1}
+function rFrac(r){const all=list();const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))return 1;if(x==='live')return Math.round(Math.min(1,Math.max(0,(Date.now()-rStart(r))/RLEN))*100)/100;return 0}
+/* pace projection that knows some rounds count extra: base = points per normal round, remaining = rounds left weighted by multiplier */
+function projectTotal(tot){const n=roundsPlayed();let norm=tot,W=0;R.forEach(r=>{const m=rMult(r),f=rFrac(r);if(m>1&&f>0)norm-=roundTotal(r)*(1-1/m);W+=m*(1-f)});
+  return{n,W,left:Math.ceil(R.length-n-1e-9),pp:n>0?Math.round(tot+norm/n*W):null,base:n>0?norm/n:0,dbl:R.some(r=>rMult(r)>1)}}
 const nf=x=>Number.isInteger(x)?String(x):x.toFixed(1);
 function req(p){const g=league(p);if(!g)return null;const per=cum(g,2),need=4*per,t=total(p),n=roundsPlayed(),pace=n*per;
   return{need,per,t,pace,n,pct:t/need,st:t>=need?'met':t>=pace?'pace':'behind'}}
@@ -552,11 +557,12 @@ function renderAllianceReq(tot,tiers){
   /* projections */
   const P=$('aProj');P.textContent='';const tierOf=x=>tiers.filter(t=>x>=t).length;
   const card=(lbl,v,t,hi)=>{const c=el('div','stat'+(hi?' hi':''));c.append(el('div','lbl',lbl),el('div','v',v),el('div','t',t));P.appendChild(c)};
-  if(n>0){const pp=Math.round(tot/n*4);card('At current pace',fmt(pp),'Tier '+tierOf(pp))}
+  const pj=projectTotal(tot),pp=pj.pp;
+  if(n>0)card('At current pace',fmt(pp),'Tier '+tierOf(pp)+(pj.dbl?' · R4 counted ×2':''));
   else card('At current pace','—','no rounds yet');
   if(TARGETS)card('If all meet target',fmt(need),'Tier '+tierOf(need));
-  const left=Math.ceil(4-n-1e-9),goal=tiers.find(t=>t>Math.max(TARGETS?need:0,n>0?tot/n*4:0));
-  if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/left);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),'per round × '+left+' left',true)}
+  const left=pj.left,W=pj.W,goal=tiers.find(t=>t>Math.max(TARGETS?need:0,n>0?pp:0));
+  if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/W);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),pj.dbl?'per round · R4 counts double':'per round × '+left+' left',true)}
   else if(goal&&tot<goal)card('Tier '+(tiers.indexOf(goal)+1),fmt(goal-tot),'still needed',true);
   else card('Next tier','—',tiers.length&&tot>=tiers[tiers.length-1]?'Top tier reached!':'—',true);
 }
