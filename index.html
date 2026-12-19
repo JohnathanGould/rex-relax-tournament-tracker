@@ -599,7 +599,7 @@ function renderBoard(){
   if(sortBy!=='total'&&!roundOpen(sortBy))sortBy='total';
   const byRound=sortBy!=='total';const fr=byRound?sortBy:focusRound();renderRoundCmp(fr);
   {const sg=$('sortSeg');sg.textContent='';sg.appendChild(el('span','lt','Rank by'));
-   [['total','Total']].concat(R.map(r=>[r,'R'+r])).forEach(([k,t])=>{const dead=k!=='total'&&!roundOpen(k);const b=el('button',(sortBy===k?'on':'')+(dead?' dead':''),t);b.type='button';b.disabled=dead;b.title=dead?'Round '+k+' has not started yet':k==='total'?'Rank by tournament total':'Rank by Round '+k+' points';b.onclick=()=>{sortBy=k;renderBoard()};sg.appendChild(b)})}
+   [['total','Total']].concat(R.map(r=>[r,'R'+r+((S.rounds[r]||{}).mult>1?' ×'+S.rounds[r].mult:'')])).forEach(([k,t])=>{const dead=k!=='total'&&!roundOpen(k);const b=el('button',(sortBy===k?'on':'')+(dead?' dead':''),t);b.type='button';b.disabled=dead;b.title=dead?'Round '+k+' has not started yet':k==='total'?'Rank by tournament total':'Rank by Round '+k+' points';b.onclick=()=>{sortBy=k;renderBoard()};sg.appendChild(b)})}
   const lg=$('legend');lg.textContent='';lg.appendChild(el('span','lt','R'+fr+' takedowns:'));
   const rl=$('reqLegend');rl.textContent='';rl.appendChild(el('span','lt','4-round target:'));
   REQS.forEach(b=>{const n=list().filter(p=>{const q=req(p);return b.k==='nolv'?!q:q&&q.st===b.k}).length;if(b.k==='nolv'&&!n)return;
@@ -890,7 +890,7 @@ function renderRounds(){
     const c=el('div','rcard');
     const h=el('h3',null,'Round '+r);
     const scored=all.filter(p=>typeof rv(p,r)==='number');
-    const stt=rState(r);h.appendChild(el('small',null,stt==='live'?'● Live now':stt==='upcoming'?'Upcoming':stt==='done'?(scored.length?'Finished':'Finished · scores needed'):'Not scheduled'));c.appendChild(h);
+    const stt=rState(r);h.appendChild(el('small',null,stt==='live'?'● Live now':stt==='upcoming'?'Upcoming':stt==='done'?(scored.length?'Finished':'Finished · scores needed'):'Not scheduled'));if(rd.mult>1)h.appendChild(el('span','chip b-15p','×'+rd.mult+' POINTS'));c.appendChild(h);
     c.appendChild(el('div','when',rRange(r)));
     if(window.SNAPSHOT&&(rd.name||typeof rd.tier==='number'))c.appendChild(el('div','when',[rd.name,typeof rd.tier==='number'?'Reward tier '+rd.tier:''].filter(Boolean).join(' · ')));
     const f=el('div','rfields');
