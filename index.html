@@ -130,6 +130,7 @@ button,input{font:inherit;color:inherit}
 .chips{display:flex;gap:4px;margin-top:3px;flex-wrap:wrap}
 .chip{font:600 12px "Barlow Condensed";padding:2px 7px;border-radius:5px;background:#12150f;color:var(--muted);border:1px solid #2c2f24}
 .chip .bd{font-weight:700;margin-right:3px}
+.chip.nm{opacity:.6;border-style:dashed;font-style:italic;color:var(--muted)}
 .b-lt5{color:#ffb7a3!important;border-color:#7a3320!important;background:#2a130c!important}
 .b-5{color:#ffcf8f!important;border-color:#7a5420!important;background:#2a1d0c!important}
 .b-10{color:#f3e27a!important;border-color:#6d6520!important;background:#24220c!important}
@@ -598,6 +599,7 @@ let roundPicked=false;
 setInterval(()=>{renderEnds();renderRoundStatus()},60000);
 
 /* leaderboard */
+const notMember=(p,r)=>!p.archived&&rv(p,r)==null&&[...S.players.values()].some(x=>rv(x,r)!=null);
 function renderBoard(){
   const box=$('board');box.textContent='';
   const q=$('q').value.trim().toLowerCase();
@@ -627,12 +629,13 @@ function renderBoard(){
     nm.appendChild(typeof p.level==='number'?el('span','lv','LV '+p.level):el('span','lv none','LV ?'));{const g=league(p);if(g){const c=el('span','lg L'+g.n,g.name);c.title=g.name+' league ('+g.roman+') · level '+g.lvl;nm.appendChild(c)}}
     mid.appendChild(nm);mid.appendChild(roundBar(p,mxT,fr));
     const ch=el('div','chips');
-    R.forEach(r=>{const v=rv(p,r);if(v==null)return;const b=band(p,r);const c=el('span','chip'+(r===fr?' cur':'')+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
-    if(fr>1&&(rv(p,fr)!=null||rv(p,fr-1)!=null)){const d=pts(p,fr)-pts(p,fr-1);const c=el('span','chip dl '+(d>=0?'up':'dn'),'vs R'+(fr-1)+' '+(d>=0?'▲ +':'▼ −')+fmt(Math.abs(d)));c.title='Round '+fr+' so far compared with all of Round '+(fr-1);ch.appendChild(c)}
+    R.forEach(r=>{const v=rv(p,r);if(v==null){if(notMember(p,r)){const c=el('span','chip nm'+(r===fr?' cur':''),'R'+r+' not a member');c.title='Not in the alliance during round '+r;ch.appendChild(c)}return}const b=band(p,r);const c=el('span','chip'+(r===fr?' cur':'')+(v==='NQ'?' nq':b?' b-'+b.k:''));c.append('R'+r+' ');if(b&&v!=='NQ')c.appendChild(el('span','bd',b.t+(b.k==='unk'?'':' TD')+' ·'));c.append(v==='NQ'?'NQ':fmt(v));c.title=b&&b.k!=='unk'&&v!=='NQ'?'Round '+r+': '+b.t+' takedowns worth of points':'';ch.appendChild(c)});
+    if(fr>1&&notMember(p,fr-1)&&rv(p,fr)!=null){const c=el('span','chip dl nm','joined in R'+(R.find(r=>rv(p,r)!=null)||fr));c.title='Joined after round '+(fr-1)+' began, so there is no earlier round to compare';ch.appendChild(c)}else if(fr>1&&(rv(p,fr)!=null||rv(p,fr-1)!=null)){const d=pts(p,fr)-pts(p,fr-1);const c=el('span','chip dl '+(d>=0?'up':'dn'),'vs R'+(fr-1)+' '+(d>=0?'▲ +':'▼ −')+fmt(Math.abs(d)));c.title='Round '+fr+' so far compared with all of Round '+(fr-1);ch.appendChild(c)}
     mid.appendChild(ch);if(TARGETS)mid.appendChild(reqBar(p));row.appendChild(mid);
     {const rc=el('div','rcol');const cv=rv(p,fr);
-      if(byRound){const big=el('div','tot',cv==='NQ'?'NQ':fmt(pts(p,fr)));big.style.color=RCOL[fr];big.title='Round '+fr+' points';rc.appendChild(big);rc.appendChild(el('div','thisr','Total '+fmt(t))).style.color='var(--muted)'}
-      else{rc.appendChild(el('div','tot',t>0?fmt(t):'0'));const th=el('div','thisr',cv==='NQ'?'R'+fr+' NQ':'R'+fr+' +'+fmt(pts(p,fr)));th.style.color=RCOL[fr];th.title='Points this round (Round '+fr+')';rc.appendChild(th)}
+      if(byRound&&notMember(p,fr)){const big=el('div','tot','—');big.style.color='var(--muted)';rc.appendChild(big);rc.appendChild(el('div','thisr','Not a member')).style.color='var(--muted)'}
+      else if(byRound){const big=el('div','tot',cv==='NQ'?'NQ':fmt(pts(p,fr)));big.style.color=RCOL[fr];big.title='Round '+fr+' points';rc.appendChild(big);rc.appendChild(el('div','thisr','Total '+fmt(t))).style.color='var(--muted)'}
+      else{rc.appendChild(el('div','tot',t>0?fmt(t):'0'));const th=el('div','thisr',notMember(p,fr)?'R'+fr+' not a member':cv==='NQ'?'R'+fr+' NQ':'R'+fr+' +'+fmt(pts(p,fr)));th.style.color=RCOL[fr];th.title='Points this round (Round '+fr+')';rc.appendChild(th)}
       row.appendChild(rc)}
     row.tabIndex=0;row.title='Tap for '+p.name+'\'s history';row.onclick=()=>openPlayer(p.id);row.onkeydown=e=>{if(e.key==='Enter')openPlayer(p.id)};
     box.appendChild(row);
