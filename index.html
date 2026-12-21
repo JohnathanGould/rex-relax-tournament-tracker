@@ -480,9 +480,9 @@ function roundBar(p,mx,fr){const w=el('div','rbar');w.setAttribute('aria-hidden'
 /* 4-round requirement: by the end, as many points as 15 takedowns in every round (4 × the league's 15-takedown value). */
 /* rounds' worth of time gone: finished rounds count fully, a live round counts by how much of its 3 days has passed
    (so pace is fair while the scores are updated day by day) */
-function roundsPlayed(){const all=list();let n=0;R.forEach(r=>{const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))n++;else if(x==='live')n+=Math.min(1,Math.max(0,(Date.now()-rStart(r))/RLEN))});return Math.round(n*100)/100}
+function roundsPlayed(){const all=list();let n=0;R.forEach(r=>{const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))n++;else if(x==='live')n+=Math.min(1,Math.max(0,(Date.now()-rStart(r))/(rEnd(r)-rStart(r))))});return Math.round(n*100)/100}
 function rMult(r){const m=(S.rounds[r]||{}).mult;return m>1?m:1}
-function rFrac(r){const all=list();const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))return 1;if(x==='live')return Math.round(Math.min(1,Math.max(0,(Date.now()-rStart(r))/RLEN))*100)/100;return 0}
+function rFrac(r){const all=list();const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))return 1;if(x==='live')return Math.round(Math.min(1,Math.max(0,(Date.now()-rStart(r))/(rEnd(r)-rStart(r))))*100)/100;return 0}
 /* pace projection that knows some rounds count extra: base = points per normal round, remaining = rounds left weighted by multiplier */
 function projectTotal(tot){const n=roundsPlayed();let norm=tot,W=0;R.forEach(r=>{const m=rMult(r),f=rFrac(r);if(m>1&&f>0)norm-=roundTotal(r)*(1-1/m);W+=m*(1-f)});
   return{n,W,left:Math.ceil(R.length-n-1e-9),pp:n>0?Math.round(tot+norm/n*W):null,base:n>0?norm/n:0,dbl:R.some(r=>rMult(r)>1)}}
@@ -578,16 +578,18 @@ function renderEnds(){
 }
 /* round schedule: each round runs 3 days from its start (Fri noon → Mon noon) */
 const DAY=864e5,RLEN=3*DAY;
+/* a round can end early: rounds/rN.end overrides start + 3 days */
+function rEnd(r){const s=rStart(r);if(!s)return null;const e=S.rounds[r]&&S.rounds[r].end?new Date(S.rounds[r].end):null;return e&&!isNaN(e)&&e>s?e:new Date(+s+RLEN)}
 function rStart(r){const v=S.rounds[r]&&S.rounds[r].start;const d=v?new Date(v):null;return d&&!isNaN(d)?d:null}
-function rState(r){const s=rStart(r);if(!s)return null;const n=Date.now();return n<s?'upcoming':n<+s+RLEN?'live':'done'}
+function rState(r){const s=rStart(r);if(!s)return null;const n=Date.now();return n<s?'upcoming':n<+rEnd(r)?'live':'done'}
 function dur(ms){const d=Math.floor(ms/DAY),h=Math.floor(ms%DAY/36e5),m=Math.floor(ms%36e5/6e4);return d?d+'d '+h+'h':h?h+'h '+m+'m':m+'m'}
 const dfmt=d=>d.toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-function rRange(r){const s=rStart(r);return s?dfmt(s)+' → '+dfmt(new Date(+s+RLEN)):'Dates not set'}
+function rRange(r){const s=rStart(r);return s?dfmt(s)+' → '+dfmt(rEnd(r)):'Dates not set'}
 function currentRound(){const live=R.find(r=>rState(r)==='live');if(live)return live;const done=R.filter(r=>rState(r)==='done');return done.length?done[done.length-1]:null}
 function renderRoundStatus(){
   const e=$('cRound');e.textContent='';
   const live=R.find(r=>rState(r)==='live');
-  if(live){const end=+rStart(live)+RLEN;e.append(el('span','live'),el('b',null,'Round '+live+' is live'),' · ends in ',el('b',null,dur(end-Date.now())))}
+  if(live){const end=+rEnd(live);e.append(el('span','live'),el('b',null,'Round '+live+' is live'),' · ends in ',el('b',null,dur(end-Date.now())))}
   else{const next=R.find(r=>rState(r)==='upcoming');
     if(next)e.append(el('b',null,'Round '+next),' starts in ',el('b',null,dur(rStart(next)-Date.now())),' · '+dfmt(rStart(next)));
     else if(R.every(r=>rState(r)==='done'))e.append(el('b',null,'All 4 rounds finished'));}
