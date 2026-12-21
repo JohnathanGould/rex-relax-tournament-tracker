@@ -215,7 +215,7 @@ body.notarget .tgtonly{display:none!important}
 .t5 b{font-family:"Bebas Neue";font-size:20px;color:var(--gold2);font-weight:400}
 .rcmp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .rcmp h3{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
-.rcbars{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;height:120px}
+.rcbars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:120px}
 .rcc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;opacity:.8}
 .rcc.cur{opacity:1}
 .rcc .v{font:700 13px "Barlow Condensed";color:var(--text)}
@@ -235,7 +235,7 @@ body.notarget .tgtonly{display:none!important}
 .pline b{color:var(--text)}
 .rbar{display:flex;height:6px;border-radius:3px;background:#0c0e0a;margin:4px 0 3px;overflow:hidden;gap:1px}
 .rbar .s{display:block;height:100%}
-.s1{background:#5f8fb3}.s2{background:#f2c662}.s3{background:#6fd0c0}.s4{background:#b48be6}
+.s1{background:#5f8fb3}.s2{background:#f2c662}.s3{background:#6fd0c0}.s4{background:#b48be6}.s5{background:#e8908a}
 .rcol{text-align:right}
 .thisr{font:700 13px "Barlow Condensed";letter-spacing:.02em}
 .chip.cur{outline:1px solid var(--gold)}
@@ -397,7 +397,7 @@ body.notarget .tgtonly{display:none!important}
 
 <script src="data.js"></script>
 <script>
-const R=[1,2,3,4];
+const R=[1,2,3,4,5];
 const S={players:new Map(),rounds:{},cfg:null,tab:'board',round:1,order:null,readOnly:false,mode:'round'};
 let db=null;
 try{const m=localStorage.getItem('rr-mode');if(m)S.mode=m}catch(e){}
@@ -446,7 +446,7 @@ let bandFilter=null,reqFilter=null,sortBy='total';
 function focusRound(){const c=currentRound();if(c)return c;const w=R.filter(r=>[...S.players.values()].some(p=>rv(p,r)!=null));return w.length?w[w.length-1]:1}
 /* all points scored in a round, including members who have since left (the game keeps them under Previous Members) */
 const roundTotal=r=>[...S.players.values()].reduce((a,p)=>a+pts(p,r),0);
-const RCOL=['','#5f8fb3','#f2c662','#6fd0c0','#b48be6'];
+const RCOL=['','#5f8fb3','#f2c662','#6fd0c0','#b48be6','#e8908a'];
 function renderRoundCmp(fr0){
   const box=$('rcmp');const fr=fr0||focusRound();
   if(!S.players.size){box.style.display='none';return}
@@ -481,24 +481,25 @@ function roundBar(p,mx,fr){const w=el('div','rbar');w.setAttribute('aria-hidden'
 /* rounds' worth of time gone: finished rounds count fully, a live round counts by how much of its 3 days has passed
    (so pace is fair while the scores are updated day by day) */
 function roundsPlayed(){const all=list();let n=0;R.forEach(r=>{const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))n++;else if(x==='live')n+=Math.min(1,Math.max(0,(Date.now()-rStart(r))/(rEnd(r)-rStart(r))))});return Math.round(n*100)/100}
+const dblTxt=()=>R.filter(r=>rMult(r)>1).map(r=>'R'+r).join(' & ');
 function rMult(r){const m=(S.rounds[r]||{}).mult;return m>1?m:1}
 function rFrac(r){const all=list();const x=rState(r);if(x==='done'||(!x&&all.some(p=>rv(p,r)!=null)))return 1;if(x==='live')return Math.round(Math.min(1,Math.max(0,(Date.now()-rStart(r))/(rEnd(r)-rStart(r))))*100)/100;return 0}
 /* pace projection that knows some rounds count extra: base = points per normal round, remaining = rounds left weighted by multiplier */
 function projectTotal(tot){const n=roundsPlayed();let norm=tot,W=0;R.forEach(r=>{const m=rMult(r),f=rFrac(r);if(m>1&&f>0)norm-=roundTotal(r)*(1-1/m);W+=m*(1-f)});
   return{n,W,left:Math.ceil(R.length-n-1e-9),pp:n>0?Math.round(tot+norm/n*W):null,base:n>0?norm/n:0,dbl:R.some(r=>rMult(r)>1)}}
 const nf=x=>Number.isInteger(x)?String(x):x.toFixed(1);
-function req(p){const g=league(p);if(!g)return null;const per=cum(g,2),need=4*per,t=total(p),n=roundsPlayed(),pace=n*per;
+function req(p){const g=league(p);if(!g)return null;const per=cum(g,2),need=R.length*per,t=total(p),n=roundsPlayed(),pace=n*per;
   return{need,per,t,pace,n,pct:t/need,st:t>=need?'met':t>=pace?'pace':'behind'}}
 const REQS=[{k:'met',t:'Met'},{k:'pace',t:'On pace'},{k:'behind',t:'Behind'},{k:'nolv',t:'No level'}];
 function reqBar(p){const q=req(p);const w=el('div','req '+(q?q.st:'unk'));
   if(!q){w.appendChild(el('div','rt',''));w.lastChild.appendChild(el('span',null,'Record level to see 4-round target'));return w}
   const b=el('div','rb');const f=el('div','rf');f.style.width=Math.min(100,q.pct*100)+'%';b.appendChild(f);
-  if(q.n>0&&q.n<4){const m=el('div','pace');m.style.left=(q.n/4*100)+'%';m.title='Where they should be by now ('+nf(q.n)+' of 4 rounds of time gone)';b.appendChild(m)}
+  if(q.n>0&&q.n<R.length){const m=el('div','pace');m.style.left=(q.n/R.length*100)+'%';m.title='Where they should be by now ('+nf(q.n)+' of 4 rounds of time gone)';b.appendChild(m)}
   w.appendChild(b);const t=el('div','rt');
   t.appendChild(el('span',null,fmt(q.t)+' / '+fmt(q.need)+' · '+Math.round(q.pct*100)+'%'));
   t.appendChild(el('span','st',q.st==='met'?'✓ Target met':q.st==='pace'?'On pace ('+nf(q.n)+'/4 rounds)':'Behind · needs '+fmt(q.pace-q.t)+' to catch up'));
   w.appendChild(t);
-  const lf=Math.ceil(4-q.n-1e-9);const cu=catchUp(league(p),q.need-q.t,lf);
+  const lf=Math.ceil(R.length-q.n-1e-9);const cu=catchUp(league(p),q.need-q.t,lf);
   if(cu&&q.st!=='met'){const c2=el('div','rt');c2.appendChild(el('span',null,'Needs '+fmt(cu.per)+' per round × '+lf+' left → '+cu.lvl+' each round'));w.appendChild(c2)}
   w.title='4-round target = 4 × '+fmt(q.per)+' (15-takedown minimum score, '+league(p).name+' league)';return w}
 function lgChip(g){const c=el('span','lg L'+g.n,g.name+' league');c.title='League '+g.roman+' · level '+g.lvl;return c}
@@ -542,7 +543,7 @@ function renderAllianceReq(tot,tiers){
   if(!counted.length){box.style.display='none';return}
   box.style.display='block';
   box.querySelectorAll('.hd,#aBar,.meta').forEach(e=>{e.style.display=TARGETS?'':'none'});
-  const perRound=counted.reduce((a,p)=>a+cum(league(p),2),0),need=4*perRound,n=roundsPlayed(),pace=n*perRound;
+  const perRound=counted.reduce((a,p)=>a+cum(league(p),2),0),need=R.length*perRound,n=roundsPlayed(),pace=n*perRound;
   const st=tot>=need?'met':tot>=pace?'pace':'behind';
   box.className='areq '+st;
   $('aPct').textContent=Math.round(tot/need*100)+'%';
@@ -559,11 +560,11 @@ function renderAllianceReq(tot,tiers){
   const P=$('aProj');P.textContent='';const tierOf=x=>tiers.filter(t=>x>=t).length;
   const card=(lbl,v,t,hi)=>{const c=el('div','stat'+(hi?' hi':''));c.append(el('div','lbl',lbl),el('div','v',v),el('div','t',t));P.appendChild(c)};
   const pj=projectTotal(tot),pp=pj.pp;
-  if(n>0)card('At current pace',fmt(pp),'Tier '+tierOf(pp)+(pj.dbl?' · R4 counted ×2':''));
+  if(n>0)card('At current pace',fmt(pp),'Tier '+tierOf(pp)+(pj.dbl?' · '+dblTxt()+' counted ×2':''));
   else card('At current pace','—','no rounds yet');
   if(TARGETS)card('If all meet target',fmt(need),'Tier '+tierOf(need));
   const left=pj.left,W=pj.W,goal=tiers.find(t=>t>Math.max(TARGETS?need:0,n>0?pp:0));
-  if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/W);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),pj.dbl?'per round · R4 counts double':'per round × '+left+' left',true)}
+  if(goal&&left>0&&tot<goal){const each=Math.ceil((goal-tot)/W);card('Tier '+(tiers.indexOf(goal)+1)+' needs',fmt(each),pj.dbl?'per round · '+dblTxt()+' count double':'per round × '+left+' left',true)}
   else if(goal&&tot<goal)card('Tier '+(tiers.indexOf(goal)+1),fmt(goal-tot),'still needed',true);
   else card('Next tier','—',tiers.length&&tot>=tiers[tiers.length-1]?'Top tier reached!':'—',true);
 }
@@ -592,7 +593,7 @@ function renderRoundStatus(){
   if(live){const end=+rEnd(live);e.append(el('span','live'),el('b',null,'Round '+live+' is live'),' · ends in ',el('b',null,dur(end-Date.now())))}
   else{const next=R.find(r=>rState(r)==='upcoming');
     if(next)e.append(el('b',null,'Round '+next),' starts in ',el('b',null,dur(rStart(next)-Date.now())),' · '+dfmt(rStart(next)));
-    else if(R.every(r=>rState(r)==='done'))e.append(el('b',null,'All 4 rounds finished'));}
+    else if(R.every(r=>rState(r)==='done'))e.append(el('b',null,'All '+R.length+' rounds finished'));}
   const need=R.filter(r=>rState(r)==='done'&&!list().some(p=>rv(p,r)!=null));
   if(need.length){if(e.childNodes.length)e.append(' · ');e.append(el('b',null,'Scores needed: Round '+need.join(', ')))}
   e.style.display=e.childNodes.length?'block':'none';
@@ -714,7 +715,7 @@ function renderLevels(){
   for(const p of all){
     if(only&&typeof p.level==='number'&&document.activeElement?.dataset?.key!=='l-'+p.id)continue;
     const row=el('div','erow lrow');
-    const info=el('div');info.appendChild(el('div','nm',String(p.name)));const lsub=el('div','sub');const setL=()=>{lsub.textContent='';const g=league(p);if(g){lsub.appendChild(lgChip(g));lsub.append(' '+fmt(cum(g,2))+'/round · target '+fmt(4*cum(g,2)))}else if(typeof p.level==='number')lsub.textContent='Below league levels'};setL();info.appendChild(lsub);row.appendChild(info);
+    const info=el('div');info.appendChild(el('div','nm',String(p.name)));const lsub=el('div','sub');const setL=()=>{lsub.textContent='';const g=league(p);if(g){lsub.appendChild(lgChip(g));lsub.append(' '+fmt(cum(g,2))+'/round · target '+fmt(R.length*cum(g,2)))}else if(typeof p.level==='number')lsub.textContent='Below league levels'};setL();info.appendChild(lsub);row.appendChild(info);
     const inp=el('input','num');inp.inputMode='numeric';inp.placeholder='Lv';inp.dataset.key='l-'+p.id;
     inp.setAttribute('aria-label',p.name+' level');
     inp.value=typeof p.level==='number'?String(p.level):'';inp.disabled=S.readOnly;
@@ -763,7 +764,7 @@ $('addForm').addEventListener('submit',e=>{
   if(back){$('addName').value='';restorePlayer(back);return}
   if(list().length>=MAXM){note('The alliance is full (50 members).');return}
   const id='p-'+(name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x')+'-'+Date.now().toString(36);
-  const doc={name,level:null,r1:null,r2:null,r3:null,r4:null};
+  const doc={name,level:null,r1:null,r2:null,r3:null,r4:null,r5:null};
   S.players.set(id,{id,...doc});$('addName').value='';note('');
   db.doc('players/'+id).set(doc).catch(()=>note('Could not add '+name+' – try again.'));
   renderAll();
@@ -810,7 +811,7 @@ function openPlayer(id){
   box.appendChild(el('div','bsec','Past championships'));
   const past=S.history.filter(hh=>hh.players&&hh.players[id]);
   if(!past.length)box.appendChild(el('div','small','No past championships saved for '+p.name+' yet.'));
-  else{const t2=el('table','htab');const h2=el('tr');['Champ.','R1','R2','R3','R4','Total','% target'].forEach(t=>h2.appendChild(el('th',null,t)));t2.appendChild(h2);
+  else{const t2=el('table','htab');const h2=el('tr');['Champ.'].concat(R.map(r=>'R'+r),['Total','% target']).forEach(t=>h2.appendChild(el('th',null,t)));t2.appendChild(h2);
     past.forEach(hh=>{const q=hh.players[id];const r=el('tr');r.appendChild(el('td',null,String(hh.name||'')));
       R.forEach(n=>{const v=q['r'+n];r.appendChild(el('td',null,v==='NQ'?'NQ':typeof v==='number'?fmt(v):'–'))});
       r.appendChild(el('td',null,fmt(q.total||0)));r.appendChild(el('td',null,typeof q.target==='number'&&q.target>0?Math.round((q.total||0)/q.target*100)+'%':'–'));t2.appendChild(r)});
@@ -846,12 +847,12 @@ async function endChampionship(name){
     const all=[...S.players.values()];const tiers=(S.cfg&&Array.isArray(S.cfg.tiers)?S.cfg.tiers:[]).slice().sort((a,b)=>a-b);
     const tot=all.reduce((a,p)=>a+total(p),0);
     const players={};all.forEach(p=>{if(!R.some(r=>rv(p,r)!=null))return;const g=league(p);
-      players[p.id]={name:p.name,level:p.level??null,league:g?g.name:null,r1:p.r1??null,r2:p.r2??null,r3:p.r3??null,r4:p.r4??null,total:total(p),target:g?4*cum(g,2):null,archived:!!p.archived}});
+      players[p.id]={name:p.name,level:p.level??null,league:g?g.name:null,r1:p.r1??null,r2:p.r2??null,r3:p.r3??null,r4:p.r4??null,r5:p.r5??null,total:total(p),target:g?R.length*cum(g,2):null,archived:!!p.archived}});
     const rounds={};R.forEach(r=>{rounds['r'+r]={...(S.rounds[r]||{})}});
     const id='c-'+Date.now().toString(36);
     await db.doc('history/'+id).set({name,closedAt:new Date().toISOString(),total:tot,tier:tiers.filter(t=>tot>=t).length,tiers,rounds,players});
     let i=0;for(const p of all){if(!R.some(r=>rv(p,r)!=null))continue;i++;box.textContent='Clearing scores… '+i;
-      await db.doc('players/'+p.id).update({r1:null,r2:null,r3:null,r4:null});p.r1=p.r2=p.r3=p.r4=null}
+      await db.doc('players/'+p.id).update({r1:null,r2:null,r3:null,r4:null,r5:null});p.r1=p.r2=p.r3=p.r4=p.r5=null}
     for(const r of R){await db.doc('rounds/r'+r).set({});S.rounds[r]={}}
     S.cfg={...(S.cfg||{}),endsAt:null};await db.doc('config/championship').set({...S.cfg});
     box.textContent='';$('champName').value='';note('"'+name+'" saved to history. Now enter the new tier thresholds, end date and round start dates.');
@@ -866,7 +867,7 @@ function renderBonus(){
   const by=LEAGUES.map(g=>all.filter(p=>league(p)===g));
   const t=$('btable');t.textContent='';
   const hr=el('tr');['League','5 TD','10 TD','15 TD'].concat(TARGETS?['4 rounds']:[]).forEach(h=>hr.appendChild(el('th',null,h)));t.appendChild(hr);
-  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Lv '+g.lvl+' · '+by[i].length));tr.appendChild(c);g.ms.forEach((v,j)=>{const td=el('td','n',fmt(v));td.appendChild(el('span','cnt','+'+fmt(g.b[j])+' reward'));tr.appendChild(td)});if(TARGETS){const tt=el('td','n',fmt(4*cum(g,2)));tt.style.color='var(--gold2)';tr.appendChild(tt)}t.appendChild(tr)});
+  LEAGUES.forEach((g,i)=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));c.appendChild(el('span','cnt','Lv '+g.lvl+' · '+by[i].length));tr.appendChild(c);g.ms.forEach((v,j)=>{const td=el('td','n',fmt(v));td.appendChild(el('span','cnt','+'+fmt(g.b[j])+' reward'));tr.appendChild(td)});if(TARGETS){const tt=el('td','n',fmt(R.length*cum(g,2)));tt.style.color='var(--gold2)';tr.appendChild(tt)}t.appendChild(tr)});
   const bt=$('battleT');bt.textContent='';const bh=el('tr');['League','×'].concat(BATTLE.map(b=>b.t)).forEach(h=>bh.appendChild(el('th',null,h)));bt.appendChild(bh);
   LEAGUES.forEach(g=>{const tr=el('tr');const c=el('td');c.appendChild(lgChip(g));tr.appendChild(c);tr.appendChild(el('td','n','×'+g.x));BATTLE.forEach(b=>tr.appendChild(el('td','n',fmt(b.p*g.x))));bt.appendChild(tr)});
   const seg=$('tdSeg');seg.textContent='';
@@ -888,7 +889,7 @@ function renderBonus(){
   const bl=$('blist');bl.textContent='';
   LEAGUES.slice().reverse().forEach(gg=>{const ps=by[gg.n-1].sort((a,b)=>b.level-a.level||String(a.name).localeCompare(String(b.name)));if(!ps.length)return;
     ps.forEach(p=>{const row=el('div','row');row.style.gridTemplateColumns='1fr auto';const m=el('div');const nm=el('div','nm',String(p.name));nm.appendChild(el('span','lv','LV '+p.level));nm.appendChild(lgChip(gg));m.appendChild(nm);
-      m.appendChild(el('div','sub',TD.map((n,i)=>n+' TD: '+fmt(cum(gg,i))).join('  ·  ')+(TARGETS?'  ·  target '+fmt(4*cum(gg,2)):'')));row.appendChild(m);row.appendChild(el('div','tot',fmt(cum(gg,2))));bl.appendChild(row)})});
+      m.appendChild(el('div','sub',TD.map((n,i)=>n+' TD: '+fmt(cum(gg,i))).join('  ·  ')+(TARGETS?'  ·  target '+fmt(R.length*cum(gg,2)):'')));row.appendChild(m);row.appendChild(el('div','tot',fmt(cum(gg,2))));bl.appendChild(row)})});
   if(!bl.childNodes.length)bl.appendChild(el('div','empty','No levels recorded yet.'));
 }
 
