@@ -956,9 +956,9 @@ function saveCfg(){if(!db||S.readOnly)return;const path='config/championship';qu
 
 
 /* ---- Dinos: which creatures were eligible in each round, to spot patterns ---- */
-const RKEYS=['white','green','pink','gold','blue','grey','locked'];
-const RCLR={white:'#e8eef5',green:'#3fb86a',pink:'#e0457b',gold:'#e1b53c',blue:'#3d8bd8',grey:'#8e99a6',locked:'#59626d'};
-const RDEF={gold:'Legendary',blue:'Rare',grey:'Common',pink:'Pink frame',green:'Green frame',white:'White frame',locked:'Not owned (DNA needed)'};
+const RKEYS=['white','green','pink','gold','blue','grey','locked','unk'];
+const RCLR={white:'#e8eef5',green:'#3fb86a',pink:'#e0457b',gold:'#e1b53c',blue:'#3d8bd8',grey:'#8e99a6',locked:'#59626d',unk:'#7a7f8a'};
+const RDEF={gold:'Legendary',blue:'Rare',grey:'Common',pink:'Pink frame',green:'Green frame',white:'White frame',locked:'Not owned (DNA needed)',unk:'Rarity not recorded'};
 S.dinos={};S.rar={};let dinoOpen=null;
 const rname=k=>(S.rar&&S.rar[k])||RDEF[k]||k;
 const dkey=n=>String(n).toLowerCase().replace(/\s+/g,' ').trim();
