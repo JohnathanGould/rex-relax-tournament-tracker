@@ -215,14 +215,14 @@ body.notarget .tgtonly{display:none!important}
 .t5 b{font-family:"Bebas Neue";font-size:20px;color:var(--gold2);font-weight:400}
 .rcmp{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
 .rcmp h3{font:700 13px "Barlow Condensed";letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px;display:flex;justify-content:space-between;gap:8px}
-.rcbars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:120px}
+.rcbars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;height:142px}
 .rcc{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;opacity:.8}
 .rcc.cur{opacity:1}
 .rcc .v{font:700 13px "Barlow Condensed";color:var(--text)}
 .rcc .b{width:100%;border-radius:6px 6px 2px 2px;min-height:3px}
 .rcc .l{font:700 13px "Barlow Condensed";color:var(--muted);letter-spacing:.04em}
 .rcc.cur .l{color:var(--gold2)}
-.rcc .ls{font:600 11px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:-3px;min-height:12px}
+.rcc .ls{white-space:nowrap;font:600 11px "Barlow Condensed";letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-top:-3px;min-height:12px}
 .rcstats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
 .rcs{background:#12150f;border:1px solid #2c2f24;border-radius:9px;padding:7px 8px;min-width:0}
 .rcs.hi{border-color:var(--gold)}
@@ -233,6 +233,8 @@ body.notarget .tgtonly{display:none!important}
 .pbar>i{display:block;height:100%;border-radius:4px}
 .pline{font-size:12px;color:var(--muted);margin-top:5px}
 .pline b{color:var(--text)}
+.mc{font:700 14px "Barlow Condensed";color:var(--text);text-align:center;margin-top:2px}
+.mcnote{text-align:center}
 .rbar{display:flex;height:6px;border-radius:3px;background:#0c0e0a;margin:4px 0 3px;overflow:hidden;gap:1px}
 .rbar .s{display:block;height:100%}
 .s1{background:#5f8fb3}.s2{background:#f2c662}.s3{background:#6fd0c0}.s4{background:#b48be6}.s5{background:#e8908a}
@@ -447,6 +449,9 @@ function focusRound(){const c=currentRound();if(c)return c;const w=R.filter(r=>[
 /* all points scored in a round, including members who have since left (the game keeps them under Previous Members) */
 const roundTotal=r=>[...S.players.values()].reduce((a,p)=>a+pts(p,r),0);
 const RCOL=['','#5f8fb3','#f2c662','#6fd0c0','#b48be6','#e8908a'];
+/* roster size when a round closed: everyone with a score (or NQ) for it who had not left by then; a live round shows today's roster */
+function membersAt(r){const x=rState(r);if(x==='upcoming')return null;if(x==='live')return list().length;
+  const end=x?+rEnd(r):Infinity;return [...S.players.values()].filter(p=>rv(p,r)!=null&&!(p.archived&&p.archivedAt&&+new Date(p.archivedAt)<=end)).length||null}
 function renderRoundCmp(fr0){
   const box=$('rcmp');const fr=fr0||focusRound();
   if(!S.players.size){box.style.display='none';return}
@@ -457,8 +462,9 @@ function renderRoundCmp(fr0){
   const bars=el('div','rcbars');
   R.forEach(r=>{const c=el('div','rcc'+(r===fr?' cur':''));c.appendChild(el('div','v',rt[r-1]?fmt(rt[r-1]):'–'));
     const b=el('div','b');b.style.height=Math.max(3,rt[r-1]/mx*78)+'px';b.style.background=RCOL[r];c.appendChild(b);
-    c.appendChild(el('div','l','R'+r));c.appendChild(el('div','ls',stl(r)));bars.appendChild(c)});
+    c.appendChild(el('div','l','R'+r));c.appendChild(el('div','ls',stl(r)));const n=membersAt(r);c.appendChild(el('div','mc',n?n+'/'+MAXM:'\u00a0'));bars.appendChild(c)});
   box.appendChild(bars);
+  box.appendChild(el('div','pline mcnote','Under each bar: members at the end of the round (today\u2019s count while it is live)'));
   const st=el('div','rcstats');
   const tile=(lb,n,t,hi,col)=>{const d=el('div','rcs'+(hi?' hi':''));d.appendChild(el('div','lb',lb));const nn=el('div','n',n);if(col)nn.style.color=col;d.appendChild(nn);d.appendChild(el('div','t',t));st.appendChild(d)};
   const cur=rt[fr-1],prev=fr>1?rt[fr-2]:null;
