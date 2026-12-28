@@ -449,9 +449,8 @@ function focusRound(){const c=currentRound();if(c)return c;const w=R.filter(r=>[
 /* all points scored in a round, including members who have since left (the game keeps them under Previous Members) */
 const roundTotal=r=>[...S.players.values()].reduce((a,p)=>a+pts(p,r),0);
 const RCOL=['','#5f8fb3','#f2c662','#6fd0c0','#b48be6','#e8908a'];
-/* roster size when a round closed: everyone with a score (or NQ) for it who had not left by then; a live round shows today's roster */
-function membersAt(r){const x=rState(r);if(x==='upcoming')return null;if(x==='live')return list().length;
-  const end=x?+rEnd(r):Infinity;return [...S.players.values()].filter(p=>rv(p,r)!=null&&!(p.archived&&p.archivedAt&&+new Date(p.archivedAt)<=end)).length||null}
+/* members who scored in a round, including any who have since left; 0 and Not Qualified don't count */
+const playedIn=r=>[...S.players.values()].filter(p=>pts(p,r)>0).length;
 function renderRoundCmp(fr0){
   const box=$('rcmp');const fr=fr0||focusRound();
   if(!S.players.size){box.style.display='none';return}
@@ -462,9 +461,9 @@ function renderRoundCmp(fr0){
   const bars=el('div','rcbars');
   R.forEach(r=>{const c=el('div','rcc'+(r===fr?' cur':''));c.appendChild(el('div','v',rt[r-1]?fmt(rt[r-1]):'–'));
     const b=el('div','b');b.style.height=Math.max(3,rt[r-1]/mx*78)+'px';b.style.background=RCOL[r];c.appendChild(b);
-    c.appendChild(el('div','l','R'+r));c.appendChild(el('div','ls',stl(r)));const n=membersAt(r);if(n){b.classList.add('has');b.textContent=n+'/'+MAXM;b.title=n+' of '+MAXM+' members'}bars.appendChild(c)});
+    c.appendChild(el('div','l','R'+r));c.appendChild(el('div','ls',stl(r)));const n=playedIn(r);if(n){b.classList.add('has');b.textContent=n+'/'+MAXM;b.title=n+' of '+MAXM+' scored points'}bars.appendChild(c)});
   box.appendChild(bars);
-  box.appendChild(el('div','pline mcnote','Inside each bar: members at the end of the round (today\u2019s count while it is live)'));
+  box.appendChild(el('div','pline mcnote','Inside each bar: members who scored points that round (so far, while it is live)'));
   const st=el('div','rcstats');
   const tile=(lb,n,t,hi,col)=>{const d=el('div','rcs'+(hi?' hi':''));d.appendChild(el('div','lb',lb));const nn=el('div','n',n);if(col)nn.style.color=col;d.appendChild(nn);d.appendChild(el('div','t',t));st.appendChild(d)};
   const cur=rt[fr-1],prev=fr>1?rt[fr-2]:null;
