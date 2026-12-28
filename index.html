@@ -233,7 +233,8 @@ body.notarget .tgtonly{display:none!important}
 .pbar>i{display:block;height:100%;border-radius:4px}
 .pline{font-size:12px;color:var(--muted);margin-top:5px}
 .pline b{color:var(--text)}
-.rcc .b.has{min-height:22px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:3px;box-sizing:border-box;font:700 14px/1 "Barlow Condensed";color:#10130d}
+.rcc .b.has .fr{border-bottom:2px solid currentColor;padding:0 3px 2px;margin-bottom:2px}
+.rcc .b.has{min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:3px;box-sizing:border-box;font:700 14px/1 "Barlow Condensed";color:#10130d}
 .mcnote{text-align:center}
 .rbar{display:flex;height:6px;border-radius:3px;background:#0c0e0a;margin:4px 0 3px;overflow:hidden;gap:1px}
 .rbar .s{display:block;height:100%}
@@ -449,8 +450,12 @@ function focusRound(){const c=currentRound();if(c)return c;const w=R.filter(r=>[
 /* all points scored in a round, including members who have since left (the game keeps them under Previous Members) */
 const roundTotal=r=>[...S.players.values()].reduce((a,p)=>a+pts(p,r),0);
 const RCOL=['','#5f8fb3','#f2c662','#6fd0c0','#b48be6','#e8908a'];
-/* members who scored in a round, including any who have since left; 0 and Not Qualified don't count */
-const playedIn=r=>[...S.players.values()].filter(p=>pts(p,r)>0).length;
+/* for one round: who scored, out of who was in the alliance when it closed (today's roster while live).
+   Anyone who scored counts as a member of that round, so the first number can't exceed the second. */
+function turnout(r){const x=rState(r);if(x==='upcoming')return null;const end=x==='done'?+rEnd(r):Infinity;
+  const all=[...S.players.values()];
+  const mem=all.filter(p=>pts(p,r)>0||(x==='live'?!p.archived:rv(p,r)!=null&&!(p.archived&&p.archivedAt&&+new Date(p.archivedAt)<=end)));
+  return mem.length?{played:mem.filter(p=>pts(p,r)>0).length,members:mem.length}:null}
 function renderRoundCmp(fr0){
   const box=$('rcmp');const fr=fr0||focusRound();
   if(!S.players.size){box.style.display='none';return}
@@ -461,9 +466,9 @@ function renderRoundCmp(fr0){
   const bars=el('div','rcbars');
   R.forEach(r=>{const c=el('div','rcc'+(r===fr?' cur':''));c.appendChild(el('div','v',rt[r-1]?fmt(rt[r-1]):'–'));
     const b=el('div','b');b.style.height=Math.max(3,rt[r-1]/mx*78)+'px';b.style.background=RCOL[r];c.appendChild(b);
-    c.appendChild(el('div','l','R'+r));c.appendChild(el('div','ls',stl(r)));const n=playedIn(r);if(n){b.classList.add('has');b.textContent=n+'/'+MAXM;b.title=n+' of '+MAXM+' scored points'}bars.appendChild(c)});
+    c.appendChild(el('div','l','R'+r));c.appendChild(el('div','ls',stl(r)));const t=turnout(r);if(t){b.classList.add('has');b.append(el('span','fr',t.played+'/'+t.members),el('span',null,String(MAXM)));b.title=t.played+' of '+t.members+' members scored; alliance limit '+MAXM}bars.appendChild(c)});
   box.appendChild(bars);
-  box.appendChild(el('div','pline mcnote','Inside each bar: members who scored points that round (so far, while it is live)'));
+  box.appendChild(el('div','pline mcnote','Inside each bar: scored / members that round, over the 50 limit'));
   const st=el('div','rcstats');
   const tile=(lb,n,t,hi,col)=>{const d=el('div','rcs'+(hi?' hi':''));d.appendChild(el('div','lb',lb));const nn=el('div','n',n);if(col)nn.style.color=col;d.appendChild(nn);d.appendChild(el('div','t',t));st.appendChild(d)};
   const cur=rt[fr-1],prev=fr>1?rt[fr-2]:null;
